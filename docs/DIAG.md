@@ -210,7 +210,7 @@ The stage name is `diag`. Each line starts with `@RC stage=diag`.
 | `select` | `index name` |
 | `diag` | `name result`, then the test keys below |
 | `diag_done` | `ok fail absent skipped` |
-| `diag_progress` | `name step pct`, at most one per 500 ms |
+| `diag_progress` | `name step pct`, at most one per 500 ms. A good memory test ends on `step=inverse pct=100` |
 | `sd_image` | `rc size`, then `fs_rc` with `rc=open`, then `path`. `path`, like `bad_path` in `sd`, is encoded as [MAINT.md](MAINT.md#marker-values) states, so `/ROBCO/My Image.SYS` gives `path=/ROBCO/My%20Image.SYS`. |
 | `video_pattern` | `name width height` |
 | `input_view` | `state gpio idle_ms` |
