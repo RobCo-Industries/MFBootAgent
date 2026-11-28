@@ -5,7 +5,7 @@ import pytest
 
 from maintimg import (USERS_DAT, USERS_DEF, alone, bad_cluster, card, card_names, char, command,  # noqa: F401
                       dump, events, good_files, key, maint_cfg, maint_image, read_card_file, run,
-                      state, wait_result)
+                      state, wait_count, wait_result)
 
 ON = b"\n[maint]\nrestore_users = on\n"
 DEFAULT = bytes(range(256)) * 9 + b"default users\n"
@@ -56,10 +56,11 @@ def test_no_default(board, maint_image, good_files, need_mtools, tmp_path, defau
 
 
 def ask(vm):
+    n = len(events(vm, "ask"))
     run_users(vm)
     st = state(vm)
     assert (st["phase"], st["tool"]) == ("tool", "restore_users"), st
-    a = events(vm, "ask")[-1]
+    a = wait_count(vm, "ask", n + 1)[n]
     assert (a["what"], a["from"], a["to"], a["size"]) == \
         ("restore_users", USERS_DEF, USERS_DAT, str(len(DEFAULT))), a
     _, rows = dump(vm)
