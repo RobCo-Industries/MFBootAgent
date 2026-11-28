@@ -12,6 +12,12 @@ def digest(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
+def card_steps(vm):
+    """The check_card progress and tool markers, in console order."""
+    return [m for m in vm.markers() if m.get("stage") == "maint"
+            and m.get("ev") in ("progress", "tool") and m.get("name") == "check_card"]
+
+
 def errors(vm):
     return [(m["path"], m["what"]) for m in events(vm, "card_error")]
 
@@ -31,9 +37,15 @@ def test_good_card(board, maint_image, good_files, need_mtools, tmp_path):
         assert m["bytes"] == str(size), m
         assert 0 < int(m["free_bytes"]) < int(m["total_bytes"]), m
         assert errors(vm) == []
+        # A good run ends on 100 before its result.
+        steps = card_steps(vm)
+        assert steps[-1]["ev"] == "tool" and steps[-2]["ev"] == "progress", steps
+        assert steps[-2]["pct"] == "100", steps
+        assert [p["pct"] for p in steps[:-1]].count("100") == 1, steps
         st = state(vm)
         assert st["phase"] == "menu", st
         _, rows = dump(vm)
+        assert rows[14] == "Working: 100%", rows
         assert rows[4].startswith("> 1  CHECK CARD    Read every file of the card    OK"), rows
         assert rows[15] == "4 folders, 6 files, 0 errors.", rows
         kib = (int(m["free_bytes"]) >> 10, int(m["total_bytes"]) >> 10)
@@ -109,7 +121,11 @@ def test_stop(board, maint_image, good_files, need_mtools, tmp_path):
         command(vm, "key back")
         m = wait_result(vm, "check_card", 1)
         assert (m["result"], m["why"], m["writes"]) == ("fail", "stopped", "0"), m
+        # A stopped run keeps its last true figure.
+        assert all(p["pct"] != "100" for p in events(vm, "progress")), vm.serial
         assert state(vm)["phase"] == "menu"
+        _, rows = dump(vm)
+        assert rows[14] != "Working: 100%", rows
 
 
 def test_write_is_counted_and_refused(board, maint_test_image, good_card):

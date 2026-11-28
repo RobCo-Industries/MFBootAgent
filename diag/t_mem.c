@@ -149,6 +149,7 @@ void dg_test_mem(dg_run_t *r)
             }
         }
     }
+    dg_progress_end(&rate, DG_WORK_ROWS - 2, "mem", dg_pat_name(DG_PAT_COUNT - 1), 1);
     ms = timer_now_ms() - t0;
     r->result = DG_OK;
     dg_keys(r, "ranges=%u start=0x%08x end=0x%08x bytes=%u patterns=%u ms=%u", n,

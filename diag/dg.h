@@ -91,6 +91,9 @@ int dg_wait_event(input_event_t *ev, uint32_t ms);
  */
 void dg_progress(dg_rate_t *rate, unsigned row, const char *name, const char *step,
                  uint64_t done, uint64_t total);
+/* The end of a run: "<step>: 100%" and its marker when the run ended well and
+ * showed progress below 100. A stopped or failed run keeps its last figure. */
+void dg_progress_end(dg_rate_t *rate, unsigned row, const char *name, const char *step, int ok);
 
 /* Starts I2C1 once at 100 kHz. Returns the i2c_init() result. */
 int dg_i2c(void);

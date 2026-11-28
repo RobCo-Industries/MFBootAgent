@@ -94,6 +94,9 @@ int mt_ask(void);
  * "progress name=<tool> pct=<n>".
  */
 void mt_progress(dg_rate_t *rate, unsigned row, const char *name, uint64_t done, uint64_t total);
+/* The end of a run: "Working: 100%" and its marker when the run ended well and
+ * showed progress below 100. A stopped or failed run keeps its last figure. */
+void mt_progress_end(dg_rate_t *rate, unsigned row, const char *name, int ok);
 
 /* Starts I2C1 once at 100 kHz. Returns the i2c_init() result. */
 int mt_i2c(void);
