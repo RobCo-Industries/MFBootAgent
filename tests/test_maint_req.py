@@ -22,6 +22,7 @@ BIT1 = 1 << 1
 COLD = 1 << 2
 BIT3 = 1 << 3
 OPEN = re.compile(r"@RC stage=bootagent ev=maint_open [^\n]*\n")
+ACTION = re.compile(r"@RC stage=bootagent ev=maint_action [^\n]*\n")
 CLOSE = re.compile(r"@RC stage=bootagent ev=maint_close\r?\n")
 HOLD = re.compile(r"@RC stage=bootagent ev=test_hold\r?\n")
 REQ_LINE = re.compile(r"@RC stage=bootagent ev=maint_req [^\n]*\n")
@@ -458,4 +459,5 @@ def test_request_and_select_released_before_the_screen(board, mfboot_test_image,
         assert not events(vm, "jump"), vm.serial
         key(vm, "select")
         state(vm)
+        vm.wait_for(ACTION, timeout=TIMEOUT)
         assert one(vm, "maint_action")["name"] == "verify", vm.serial

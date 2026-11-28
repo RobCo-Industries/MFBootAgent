@@ -6,23 +6,14 @@ released, so no check depends on host timing. The image's buttons do not
 repeat; the rule that a held key answers once is a host test.
 """
 
-import time
-
 from harness.pigpio import PiGpio
 from maintimg import (TIMEOUT, USERS_DAT, USERS_DEF, alone, card, command, events,  # noqa: F401
-                      good_files, maint_cfg, maint_image, read_card_file, state)
+                      good_files, maint_cfg, maint_image, read_card_file, state,
+                      wait_count)
 
 PINS = {"up": 5, "down": 6, "left": 17, "right": 22, "select": 26, "back": 27}
 DEFAULT = b"default users\n" * 10
 OLD = b"old users\n" * 10
-
-
-def wait_count(vm, name, n):
-    deadline = time.monotonic() + TIMEOUT
-    while len(events(vm, name)) < n:
-        assert time.monotonic() < deadline, vm.serial
-        time.sleep(0.02)
-    return events(vm, name)
 
 
 def hold_until(io, vm, button, name):

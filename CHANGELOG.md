@@ -53,6 +53,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The maintenance image's tests now wait on the serial console for a marker before they read it. `test_yes` failed once on a loaded CI host because it read the console after a port reply.
 - Sections without a path no longer take menu slots. Eight of them followed by a valid ninth used to give the default menu.
 - An image with a wrong subtype and a wrong CRC reported `crc`. It now reports `bounds`.
 - Verify entries could not mount the card again after it was pulled out once. Verify entries and each boot now mount the card in the slot, and recover after any failure.

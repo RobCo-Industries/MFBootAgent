@@ -7,7 +7,7 @@ import pytest
 
 import mfboot as mf
 from maintimg import (alone, bad_cluster, card, command, dump, events, good_files, key, maint_image,  # noqa: F401
-                      maint_test_image, start, state, wait_result)
+                      maint_test_image, start, state, wait_count, wait_result)
 
 # Work rows 14 to 29: the header, 14 text rows, the footer.
 HEAD, TEXT0, FOOT = 14, 15, 29
@@ -56,6 +56,7 @@ def test_boot_cfg_pages(board, maint_image, good_files, need_mtools, tmp_path):
         key(vm, "down")
         key(vm, "up")
         state(vm)
+        wait_count(vm, "view_page", 4)
         assert [(m["first"], m["last"]) for m in events(vm, "view_page")] == \
             [("1", "14"), ("15", "28"), ("29", "33"), ("15", "28")], vm.serial
         m = close(vm)
@@ -143,8 +144,9 @@ NOTE = 28
 
 
 def chooser(vm):
+    n = len(events(vm, "view_list"))
     start(vm, "view_file")
-    return events(vm, "view_list")[-1], dump(vm)[1]
+    return wait_count(vm, "view_list", n + 1)[n], dump(vm)[1]
 
 
 def open_nth(vm, n):
@@ -207,6 +209,7 @@ def test_seventeen_users(board, maint_image, good_files, need_mtools, tmp_path):
         # 13 rows show; DOWN scrolls to the last offered file, U16.
         rows = open_nth(vm, 18)
         assert rows[HEAD] == "/UOS/HOME/U16/TERMINAL.CFG: 8 bytes", rows
+        wait_count(vm, "view_page", 1)
         names = [m["name"] for m in events(vm, "view_choose")]
         assert names[-1] == "U16/TERMINAL.CFG" and "U17/TERMINAL.CFG" not in names, names
         assert close(vm)["result"] == "ok"
@@ -260,6 +263,7 @@ def test_user_name_with_a_space(board, maint_image, good_files, need_mtools, tmp
             "/UOS/HOME/Mary Ann/TERMINAL.CFG", rows
         rows = open_nth(vm, 3)
         assert rows[TEXT0:TEXT0 + 2] == ["[terminal]", "colour = green"], rows
+        wait_count(vm, "view_page", 1)
         names = [mf.mval(m["name"]) for m in events(vm, "view_choose")]
         assert names[-1] == ("Mary Ann/TERMINAL.CFG", False), names
         m = close(vm)

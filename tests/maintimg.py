@@ -5,6 +5,7 @@ import os
 import re
 import struct
 import tempfile
+import time
 
 import pytest
 
@@ -80,6 +81,20 @@ def alone(image, board, sd=None, devices=(), wait=True, qtest=False, gpio_high=(
 
 def events(vm, name):
     return [m for m in vm.markers() if m.get("stage") == "maint" and m.get("ev") == name]
+
+
+def wait_count(vm, name, n):
+    """Waits until the console holds `n` markers `name` and returns them all.
+
+    The console and the port are two streams. A reply on the port does not
+    mean the test already holds the console's text, so a test waits here for
+    a marker before it reads it. Fails after TIMEOUT with the serial text.
+    """
+    deadline = time.monotonic() + TIMEOUT
+    while len(events(vm, name)) < n:
+        assert time.monotonic() < deadline, vm.serial
+        time.sleep(0.02)
+    return events(vm, name)
 
 
 def one(vm, name):

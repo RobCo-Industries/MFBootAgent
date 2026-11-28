@@ -6,7 +6,7 @@ import pytest
 import mfboot as mf
 from maintimg import (MENU_ROWS, READY, TIMEOUT, alone, card, command, dump, events,  # noqa: F401
                       good_card, good_files, maint_cfg, maint_image, maint_test_image, one,
-                      state)
+                      state, wait_count)
 
 ORDER = ["boot", "handoff", "screen", "input", "selfcheck", "mount", "config", "ready"]
 
@@ -82,6 +82,7 @@ def test_port(board, maint_image, good_card):
         mf.key(vm, "up")
         st = state(vm)
         assert st["sel"] == "2", st
+        wait_count(vm, "select", 3)
         assert [m["name"] for m in events(vm, "select")] == ["check_images", "view_file",
                                                             "check_images"], vm.serial
 

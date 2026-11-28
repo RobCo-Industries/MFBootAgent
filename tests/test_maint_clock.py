@@ -3,7 +3,8 @@
 import re
 
 from maintimg import (RTC, alone, char, command, dump, events, good_card, good_files,  # noqa: F401
-                      key, maint_image, run, start, state, wait_result)
+                      key, maint_image, run, start, state, wait_count,
+                      wait_result)
 
 ISO = re.compile(r"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d")
 
@@ -22,7 +23,7 @@ def test_no_clock(board, maint_image, good_card):
 def test_typed_and_yes(board, maint_image, good_card):
     with alone(maint_image, board, sd=good_card, devices=RTC) as vm:
         start(vm, "set_clock")
-        now = events(vm, "clock_form")[0]["now"]
+        now = wait_count(vm, "clock_form", 1)[0]["now"]
         assert ISO.fullmatch(now), now
         command(vm, "text 20300615120000")
         state(vm)
@@ -42,7 +43,7 @@ def test_typed_and_yes(board, maint_image, good_card):
         assert rows[21] == f"Wrote 2030-06-15T12:00:00, read back {m['read']}.", rows
         # The chip keeps the new time: the next run starts from it.
         start(vm, "set_clock")
-        assert events(vm, "clock_form")[1]["now"].startswith("2030-06-15T12:0"), vm.serial
+        assert wait_count(vm, "clock_form", 2)[1]["now"].startswith("2030-06-15T12:0"), vm.serial
         key(vm, "back")
         assert wait_result(vm, "set_clock", 2)["result"] == "refused"
 
@@ -50,7 +51,7 @@ def test_typed_and_yes(board, maint_image, good_card):
 def test_buttons_and_no(board, maint_image, good_card):
     with alone(maint_image, board, sd=good_card, devices=RTC) as vm:
         start(vm, "set_clock")
-        before = events(vm, "clock_form")[0]["now"]
+        before = wait_count(vm, "clock_form", 1)[0]["now"]
         command(vm, "text 2040")
         key(vm, "up")       # month 01 to 02, or the chip's month plus one
         key(vm, "right")
@@ -66,7 +67,7 @@ def test_buttons_and_no(board, maint_image, good_card):
         assert (m["result"], m["why"]) == ("refused", "no"), m
         assert "set" not in m, m
         start(vm, "set_clock")
-        after = events(vm, "clock_form")[1]["now"]
+        after = wait_count(vm, "clock_form", 2)[1]["now"]
         assert not after.startswith("2039"), (before, after)
         key(vm, "back")
         assert wait_result(vm, "set_clock", 2)["why"] == "cancel"
@@ -78,7 +79,7 @@ def test_invalid_date_is_refused(board, maint_image, good_card):
         command(vm, "text 20270229101010")
         key(vm, "select")
         state(vm)
-        assert events(vm, "clock_invalid")[0]["value"] == "2027-02-29T10:10:10", vm.serial
+        assert wait_count(vm, "clock_invalid", 1)[0]["value"] == "2027-02-29T10:10:10", vm.serial
         assert events(vm, "ask") == [], vm.serial
         _, rows = dump(vm)
         assert rows[20] == "Not a valid date and time. Change it, or ESC.", rows
@@ -90,7 +91,7 @@ def test_invalid_date_is_refused(board, maint_image, good_card):
         command(vm, "text 21000101000000")
         key(vm, "select")
         state(vm)
-        assert events(vm, "clock_invalid")[1]["value"] == "2100-01-01T00:00:00", vm.serial
+        assert wait_count(vm, "clock_invalid", 2)[1]["value"] == "2100-01-01T00:00:00", vm.serial
         vm.send("\x03")     # Ctrl-C on the serial console cancels
         m = wait_result(vm, "set_clock", 1)
         assert (m["result"], m["why"]) == ("refused", "cancel"), m

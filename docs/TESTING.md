@@ -55,6 +55,7 @@ How the stage starts:
 | `test_card_writes.py` | No QEMU: the agent links no writing call of the file system API but `fs_unlink()`, calls it once with the request's path, and opens every file with `FS_READ` |
 | `test_port_replies.py` | `state()` and `batch()` against a fake port, no QEMU: a reply left unread by a raw write is reported |
 | `tools/test_core_commit.py` | No QEMU: `make print-core-commit` gives the library folder's commit, another commit than the pin, the CI workflow pin when git cannot read the folder or the folder is not the top of its own repository, and a value from the command line. A new value makes make compile `main.c` and link the image again even in the same second as the old outputs |
+| `tools/test_marker_wait.py` | No QEMU: with half a marker on the console and the reply already on the port, a plain read finds nothing, `wait_count()` returns the marker once the line ends, and fails with the serial text when it never does |
 | `test_timing_skips.py` | No QEMU: the library's host timing skip limit is loaded, and a starved timer skips with a reason it counts |
 
 The test OS in `tests/os/` is built three times, as subtypes 0, 2 and 3. It checks the registers and the boot info it receives against the spec for a third stage and prints one `check` marker per check.
@@ -112,7 +113,7 @@ QEMU models no cache. The memory test proves that the flush runs over every byte
 
 ## The maintenance image
 
-`tests/test_maint_*.py` start `build/maint.sys` alone, through a two-word image at `0x8000`, or from the agent's `MAINT` entry, with the helpers in `tests/maintimg.py`. They drive it through the maintenance port with `tool <name>`, `key`, `char` and `text`, and send Ctrl-C on the serial console. They read the screen only after `state()`. Each card test hashes the card file before and after a read-only tool, and reads `/UOS` with mtools after restore users.
+`tests/test_maint_*.py` start `build/maint.sys` alone, through a two-word image at `0x8000`, or from the agent's `MAINT` entry, with the helpers in `tests/maintimg.py`. They drive it through the maintenance port with `tool <name>`, `key`, `char` and `text`, and send Ctrl-C on the serial console. They read the screen only after `state()`. The console and the port are two streams, read by two threads. A reply on the port does not mean the test already holds the console's text, so a test waits on the console for a marker before it reads it, with `wait_count()` or `wait_result()`. Each card test hashes the card file before and after a read-only tool, and reads `/UOS` with mtools after restore users.
 
 - `test_maint_image.py`: the markers in order, the menu, the start from the agent's menu with a trusted handoff and an adopted screen, no card, the port commands, the `[maint]` cases of the spec's key table, a missing `BOOT.CFG` and a bad line. The shipped image answers `wprobe` with `err unknown command` and prints no `write_hook`. The test build prints it.
 - `test_maint_card.py`: a good card, a file whose directory entry claims more bytes than its clusters hold, a card filled to its last 64 KiB with the port answering during the walk, a stop, and the write probe.
