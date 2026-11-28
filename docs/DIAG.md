@@ -149,6 +149,8 @@ The tick interrupt reads the system timer at its first tick and 100 ticks later,
 
 1024 words from the generator. "ok" means no word equals the one before and the count of set bits is within 512 of half. This is a sanity check, not a test of randomness.
 
+A real generator gives no word while it warms up after its start. The driver waits for each word by time, up to 3 s, so the first word can take longer on a board than in QEMU.
+
 ### rtc
 
 Reads the clock chip at `0x68`. It reports the chip type, the time and the oscillator-stop flag. A stopped oscillator fails: the time is not valid. The test never sets the time.

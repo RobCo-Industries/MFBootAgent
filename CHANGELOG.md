@@ -38,6 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - `make check-pins`, and so `make test-host` in CI, now runs RobCo-Core's `make check-workflows` on `.github/workflows/`.
+- RobCo-Core moved to `9f45fcc`. Its RNG driver waits for a word by time, up to 3 s on the system timer, where it gave up after a million status reads. The `rng` test of the diagnostics can now wait for a real generator to warm up. Its audio driver changes its gain without a jump. The images of the agent and of the diagnostics change, the maintenance image does not.
 - RobCo-Core moved to `300e5a3`. It brings the workflow guard `make check-workflows` and a harness that removes a passing test's temp folder; the agent's image, tests and goldens do not change.
 - RobCo-Core moved to `c8220b2`.
 - RobCo-Core is pinned at `25f36d8`. Its harness parks the spare cores of QEMU's raspi3b, and its host warning check compiles at CI's flags.
