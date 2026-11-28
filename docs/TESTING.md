@@ -157,23 +157,51 @@ What stays unverified until hardware:
 
 - A QEMU press is a clean level change. It has no bounce, so the 20 ms debounce only delays it here. The library's own tests play bounce and chatter on its example image, not on this one.
 - The backend samples on the tick. No edge interrupt is modelled or used, so an edge path cannot be checked.
-- Pulls are not modelled. The internal pull-up that holds a released line high on a board is not exercised: the test drives the line high instead.
+- Pulls are not modelled. The internal pull-up that holds a released line high on a board is not exercised: the test drives the line high instead. One board has shown it since: see [On a board](#on-a-board).
 - Real switch wiring, contact resistance and a button that sticks after release.
 - The delete of `MAINT.REQ` on a real card, and a card's write-protect switch.
+
+### On a board
+
+One board has run this code: a Raspberry Pi Zero W on 2026-11-27, at `f7fcc2e`. It had no switches. A jumper wire touched by hand from a button's pin to ground stood for a press. The proof came on the serial line, and no screen was connected.
+
+What that run showed:
+
+- With no wire on a pin, the `input` marker read `buttons=active`, and the 3 s countdown ran out by itself. So no line read pressed: the internal pull-ups held the lines high.
+- A touch on DOWN stopped the countdown and moved the bar. UP moved it back, and SELECT booted the entry:
+
+```
+@RC stage=bootagent ev=select index=2 name=MAINT
+@RC stage=bootagent ev=countdown state=stopped
+@RC stage=bootagent ev=select index=3 name=DIAG
+@RC stage=bootagent ev=select index=2 name=MAINT
+@RC stage=bootagent ev=select index=1 name=UOS
+@RC stage=bootagent ev=choose index=1 name=UOS path=/ROBCO/UOS.SYS via=key
+```
+
+- A held DOWN and a held UP each moved the bar a second time. The second `ev=select` came 0.499 s and 0.501 s after the first, by the computer's clock on the serial line. That fits the 500 ms repeat. It is one sample each.
+- Between two touches the menu sat 74 s with the countdown stopped. No event came by itself.
+
+What it did not show:
+
+- The debounce. A wire tip held by hand bounces more than a switch. In UOS one touch typed two letters once. That says nothing for or against the 20 ms debounce. Real switches will.
+- BACK, LEFT and RIGHT, a button held at power-on, and the 150 ms repeat.
+- The maintenance screen, `MAINT.SYS`, `DIAG.SYS` and the delete of `MAINT.REQ`.
+- Any picture.
 
 ## Hardware checklist
 
 The checklist for the whole terminal chain lives in UOS: see its [hardware checklist](https://github.com/RobCo-Industries/UOS/blob/master/docs/TESTING.md#hardware-checklist). It lists what you need and how to wire the serial line. Make the card with UOS's `make bootdir`, see [A real card](https://github.com/RobCo-Industries/UOS/blob/master/docs/BUILD.md#a-real-card). It takes `MFBOOT.SYS`, `MAINT.SYS` and `DIAG.SYS` from this repository.
 
-No row has run on a board yet. Record results in UOS, next to the checklist.
+One row has run on a board, once: Boot agent, on 2026-11-27, on a Raspberry Pi Zero W with a serial adapter and no screen. Its markers came in two boots. Nobody checked its screen. In four boots of four the agent mounted the real card and read `BOOT.CFG` with three entries. Maintenance and Diagnostics have not run. The full result lives in UOS, under its [results](https://github.com/RobCo-Industries/UOS/blob/master/docs/TESTING.md#results). Record new results there.
 
 The rows of this stage:
 
-| Row | Do | Proof |
-|---|---|---|
-| Boot agent | Wait | `@RC stage=bootagent ev=entries`, `ev=countdown state=start`, `ev=choose name=UOS via=timeout`, `ev=jump` |
-| Maintenance | After a request from UOS, pick Start the maintenance image, the fourth action of the maintenance screen | `@RC stage=bootagent ev=maint_open why=request`, `ev=choose name=MAINT`, `@RC stage=maint ev=ready` |
-| Diagnostics | Press a key in the countdown, move to `DIAG`, press Enter. In the image, press `A` to run all | `@RC stage=diag ev=ready`, then `ev=diag_done` |
+| Row | Do | Proof | Result |
+|---|---|---|---|
+| Boot agent | Wait | `@RC stage=bootagent ev=entries`, `ev=countdown state=start`, `ev=choose name=UOS via=timeout`, `ev=jump` | Markers seen, 2026-11-27, at `f7fcc2e`, in two boots. Not checked: the screen. |
+| Maintenance | After a request from UOS, pick Start the maintenance image, the fourth action of the maintenance screen | `@RC stage=bootagent ev=maint_open why=request`, `ev=choose name=MAINT`, `@RC stage=maint ev=ready` | Not run |
+| Diagnostics | Press a key in the countdown, move to `DIAG`, press Enter. In the image, press `A` to run all | `@RC stage=diag ev=ready`, then `ev=diag_done` | Not run |
 
 `ev=diag_done` comes only after run all. The image starts no test by itself.
 
