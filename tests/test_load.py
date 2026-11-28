@@ -79,6 +79,7 @@ def test_failed_entry(board, mfboot_image, test_os, need_mtools, tmp_path, case)
         assert (st["phase"], st["error"], st["sel"]) == ("menu", code, "1"), st
         _, rows = dump(vm)
         assert rows[11] == ERROR_LINE[case], rows
+        vm.wait_for(ERROR_LINE[case], timeout=TIMEOUT, line=True)
         assert ERROR_LINE[case] in vm.lines()
         assert "> 1  UOS             DEFAULT  /ROBCO/UOS.SYS" in rows, rows
         # One error per attempt.
