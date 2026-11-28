@@ -248,7 +248,7 @@ int dg_rate_due(dg_rate_t *r, uint32_t now_ms)
 
 int dg_rate_end_due(const dg_rate_t *r, int ok)
 {
-    return ok && r->started && r->pct != 100u;
+    return ok && r->pct != 100u;
 }
 
 unsigned dg_percent(uint64_t done, uint64_t total)

@@ -4,7 +4,8 @@ import hashlib
 
 import mfboot as mf
 from maintimg import (TIMEOUT, alone, card, command, dump, events, good_card,  # noqa: F401
-                      good_files, maint_image, maint_test_image, run, state, wait_result)
+                      good_files, maint_image, maint_test_image, run, state, wait_count,
+                      wait_result)
 
 
 def digest(path):
@@ -128,6 +129,20 @@ def test_stop(board, maint_image, good_files, need_mtools, tmp_path):
         assert rows[14] != "Working: 100%", rows
 
 
+def test_empty_files_end_on_100(board, maint_image, need_mtools, tmp_path):
+    """A good walk that reads no data still ends on 100, once."""
+    sd = card(tmp_path, {"/ROBCO/EMPTY.TXT": b"", "/NOTES.TXT": b""}, cfg=None)
+    with alone(maint_image, board, sd=sd) as vm:
+        m = run(vm, "check_card")
+        assert (m["result"], m["files"], m["bytes"]) == ("ok", "2", "0"), m
+        prog = wait_count(vm, "progress", 1)
+        assert [p["pct"] for p in prog] == ["100"], prog
+        steps = card_steps(vm)
+        assert steps[-1]["ev"] == "tool" and steps[-2]["ev"] == "progress", steps
+        _, rows = dump(vm)
+        assert rows[14] == "Working: 100%", rows
+
+
 def test_write_is_counted_and_refused(board, maint_test_image, good_card):
     """The test build sends one write through the guard: counted, refused, the tool fails."""
     before = digest(good_card)
@@ -135,6 +150,8 @@ def test_write_is_counted_and_refused(board, maint_test_image, good_card):
         command(vm, "wprobe")
         m = run(vm, "check_card")
         assert (m["result"], m["probe_rc"], m["writes"]) == ("fail", "-5", "1"), m
+        # The refused write fails the run, so it never shows 100.
+        assert all(p["pct"] != "100" for p in events(vm, "progress")), vm.serial
         # The probe is one-shot.
         m = run(vm, "check_card")
         assert (m["result"], m["writes"]) == ("ok", "0"), m

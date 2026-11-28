@@ -115,7 +115,7 @@ Each place in the image:
 
 ### Check card
 
-The tool walks the boot volume depth first from `/`. It opens every folder and reads every file to its end, in 32 KiB steps. Between steps it runs the input queue, so the keys, the screen and the maintenance port keep working on a full card. A progress line and a `progress` marker come at most every 500 ms. A walk that ends well shows `Working: 100%` and prints `pct=100` before its `tool` marker. ESC, BACK or Ctrl-C stops it, and a stopped walk fails with `why=stopped`. A stopped or failed walk keeps its last true figure and prints no `pct=100`.
+The tool walks the boot volume depth first from `/`. It opens every folder and reads every file to its end, in 32 KiB steps. Between steps it runs the input queue, so the keys, the screen and the maintenance port keep working on a full card. A progress line and a `progress` marker come at most every 500 ms. A walk that ends well shows `Working: 100%` and prints `pct=100` once, before its `tool` marker, even when it read no data and showed no figure before. ESC, BACK or Ctrl-C stops it, and a stopped walk fails with `why=stopped`. A stopped or failed walk keeps its last true figure and prints no `pct=100`. A refused write fails the walk too, so it also prints no `pct=100`.
 
 Each failure prints a `card_error` marker and a work row with its path. The walk goes on with the next entry.
 

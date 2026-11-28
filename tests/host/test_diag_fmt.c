@@ -246,9 +246,13 @@ TEST(progress_rate)
     CHECK(dg_rate_due(&r, 0xFFFFFF00u));
     CHECK(!dg_rate_due(&r, 0x00000010u));
     CHECK(dg_rate_due(&r, 0x000001F4u));
-    /* The end line: only after a good run that showed progress below 100. */
+    /* The end line: once after a good run, even one that showed no figure. */
     dg_rate_init(&r, 500);
+    CHECK(dg_rate_end_due(&r, 1));
+    CHECK(!dg_rate_end_due(&r, 0));
+    r.pct = 100;
     CHECK(!dg_rate_end_due(&r, 1));
+    dg_rate_init(&r, 500);
     CHECK(dg_rate_due(&r, 1000));
     r.pct = 79;
     CHECK(dg_rate_end_due(&r, 1));

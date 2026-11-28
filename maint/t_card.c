@@ -178,7 +178,10 @@ void mt_tool_card(mt_run_t *r)
         mt_keys_last(r, "first_path", w.first_path);
     }
     mt_keys(r, "ms=%u", (unsigned)(timer_now_ms() - t0));
-    mt_progress_end(&wc.rate, 0, "check_card", !wc.stop && w.errors == 0 && sp.rc == 0);
+    /* run_tool() fails the run on a refused write, so the count bars 100 too.
+     * No card access follows, so the count is final here. */
+    mt_progress_end(&wc.rate, 0, "check_card",
+                    !wc.stop && w.errors == 0 && sp.rc == 0 && mt.guard.writes == 0);
     mt_card_counts(line, sizeof(line), &w);
     mt_work_line(1, line, 1);
     mt_card_free(line, sizeof(line), &sp);
