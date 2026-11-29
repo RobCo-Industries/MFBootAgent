@@ -195,6 +195,17 @@ const char *dg_key_name(unsigned code)
     return code < INPUT_KEY_COUNT ? keys[code] : "unknown";
 }
 
+const char *dg_type_name(unsigned type)
+{
+    switch (type) {
+    case INPUT_EV_KEY:    return "key";
+    case INPUT_EV_CHAR:   return "char";
+    case INPUT_EV_DIAL:   return "dial";
+    case INPUT_EV_SWITCH: return "switch";
+    default:              return "other";
+    }
+}
+
 const char *dg_source_name(unsigned source)
 {
     switch (source) {
@@ -212,7 +223,8 @@ void dg_line_event(char *buf, size_t size, const input_event_t *ev)
     if (ev->type == INPUT_EV_KEY) {
         const char *name = dg_key_name(ev->code);
         const char *v = ev->value == INPUT_PRESS ? "press" :
-                        ev->value == INPUT_RELEASE ? "release" : "repeat";
+                        ev->value == INPUT_RELEASE ? "release" :
+                        ev->value == INPUT_LOST ? "lost" : "repeat";
 
         k_snprintf(buf, size, "%-7s key   %-9s %s", src, name, v);
     } else if (ev->type == INPUT_EV_CHAR) {
@@ -225,6 +237,8 @@ void dg_line_event(char *buf, size_t size, const input_event_t *ev)
         }
     } else if (ev->type == INPUT_EV_DIAL) {
         k_snprintf(buf, size, "%-7s dial  %u steps %d", src, (unsigned)ev->code, (int)ev->value);
+    } else if (ev->type == INPUT_EV_SWITCH) {
+        k_snprintf(buf, size, "%-7s switch %u pos %d", src, (unsigned)ev->code, (int)ev->value);
     } else {
         k_snprintf(buf, size, "%-7s type %u", src, (unsigned)ev->type);
     }

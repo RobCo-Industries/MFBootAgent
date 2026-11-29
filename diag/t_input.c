@@ -85,7 +85,7 @@ void dg_test_input(dg_run_t *r)
                 k_snprintf(code, sizeof(code), "0x%02x", (unsigned)ev.code & 0xffffu);
             }
             dg_mark("input_event source=%s type=%s code=%s value=%d", dg_source_name(ev.source),
-                    ev.type == INPUT_EV_KEY ? "key" : ev.type == INPUT_EV_CHAR ? "char" : "dial",
+                    dg_type_name(ev.type),
                     code, (int)ev.value);
             add_event(&ev);
             draw_buttons();
