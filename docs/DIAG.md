@@ -37,7 +37,7 @@ The colour scheme comes from the boot info, else green.
 | `R` | Reboot through the watchdog |
 | ESC or BACK | Stop a test |
 
-Keys come from the serial console, the maintenance port and the GPIO buttons. The buttons use the pins of BOARD_SUPPORT.md in RobCo-Core: UP 5, DOWN 6, LEFT 17, RIGHT 22, SELECT 26, BACK 27, a dial on 23 and 24 with its push on 16. The GPIO backend turns itself off when every button reads pressed for its whole guard time. The agent reads the same six button pins and no dial.
+Keys come from the serial console, the maintenance port and the GPIO buttons. The buttons use the pins of BOARD_SUPPORT.md in RobCo-Core: UP 5, DOWN 6, LEFT 17, RIGHT 22, SELECT 26, BACK 27, a dial on 23 and 24 with its push on 16. The GPIO backend turns itself off when every button reads pressed and both dial lines read low for its whole guard time. One dial line that reads high keeps the backend on. The agent reads the same six button pins and no dial.
 
 Each row of the menu shows the last result of its test and a short detail. The detail holds 26 characters at most, so the row fits 79 columns. The console keeps column 80 blank. The work rows and the `diag` marker give the full detail. The status row under the help line shows the last test or the run-all summary. A test writes its lines in the area under the menu.
 
