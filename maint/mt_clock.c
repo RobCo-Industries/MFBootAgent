@@ -66,7 +66,8 @@ int mt_clock_event(mt_clock_form_t *f, const input_event_t *ev)
         return MT_CF_NONE;
     }
     if (ev->type == INPUT_EV_KEY) {
-        if (ev->value == INPUT_RELEASE) {
+        /* A release or a lost key changes nothing. */
+        if (ev->value != INPUT_PRESS && ev->value != INPUT_REPEAT) {
             return MT_CF_NONE;
         }
         switch (ev->code) {

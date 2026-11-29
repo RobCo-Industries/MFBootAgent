@@ -12,7 +12,7 @@ Every number on this page comes from QEMU. One board has run the image once, and
 | Magic, subtype, ABI | `BOOT`, 3, 2.0 |
 | Link address | `0x00400000`, the OS slot |
 | Header name, version | `DIAG`, 0.1.0 |
-| Size | 103112 bytes. With BSS and stacks, `mem_size` is `0x37770`. These numbers come from one build and change with the toolchain. |
+| Size | 115856 bytes. With BSS and stacks, `mem_size` is `0x3bd00`. These numbers come from one build and change with the toolchain. |
 
 ## Starting it
 
@@ -37,7 +37,7 @@ The colour scheme comes from the boot info, else green.
 | `R` | Reboot through the watchdog |
 | ESC or BACK | Stop a test |
 
-Keys come from the serial console, the maintenance port and the GPIO buttons. The buttons use the pins of BOARD_SUPPORT.md in RobCo-Core: UP 5, DOWN 6, LEFT 17, RIGHT 22, SELECT 26, BACK 27, a dial on 23 and 24 with its push on 16. The GPIO backend turns itself off when every button reads pressed for its whole guard time. The agent reads the same six button pins and no dial.
+Keys come from the serial console, the maintenance port and the GPIO buttons. The buttons use the pins of BOARD_SUPPORT.md in RobCo-Core: UP 5, DOWN 6, LEFT 17, RIGHT 22, SELECT 26, BACK 27, a dial on 23 and 24 with its push on 16. The GPIO backend turns itself off when every button reads pressed and both dial lines read low for its whole guard time. One dial line that reads high keeps the backend on. The agent reads the same six button pins and no dial.
 
 Each row of the menu shows the last result of its test and a short detail. The detail holds 26 characters at most, so the row fits 79 columns. The console keeps column 80 blank. The work rows and the `diag` marker give the full detail. The status row under the help line shows the last test or the run-all summary. A test writes its lines in the area under the menu.
 
@@ -139,7 +139,7 @@ OK does not mean sound came out. Nobody checked the speaker. A person must liste
 
 ### input
 
-Each event shows on the screen and as an `input_event` marker, with its source, type, code and value. A row per GPIO button shows pressed or released. The view leaves on ESC twice within 1 s, BACK held for 1.5 s, or 20 s with no event. A single BACK stays, so the BACK button can be tried. Run all skips it: `why=interactive`. "ok" means the view opened and closed. It never fails on a key that did not come: only a person knows which key they pressed, so `events` and the event rows are for that person.
+Each event shows on the screen and as an `input_event` marker, with its source, type, code and value. The source is `gpio`, `gpiox` for a port expander, `serial` or `script`, and `other` for any other source. The marker's `type` is `key`, `char`, `dial` or `switch`, and `other` for any other type. A key row names its value `press`, `release`, `repeat` or `lost`. A lost key is one whose source was lost: no person let go. A switch row shows the switch index and its position, such as `switch 0 pos 2`. A row per GPIO button shows pressed or released. The view leaves on ESC twice within 1 s, BACK held for 1.5 s, or 20 s with no event. A single BACK stays, so the BACK button can be tried. Run all skips it: `why=interactive`. "ok" means the view opened and closed. It never fails on a key that did not come: only a person knows which key they pressed, so `events` and the event rows are for that person.
 
 ### timer
 

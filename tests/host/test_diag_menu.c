@@ -218,3 +218,27 @@ TEST(port_diag_request_in_queue_order)
     CHECK_EQ(m.sel, 0u);
     CHECK_EQ(item, 99u);
 }
+
+TEST(a_lost_key_moves_nothing)
+{
+    dg_live_t l;
+    unsigned old = 99;
+
+    dg_menu_init(&m);
+    dg_menu_take(&m, &old);
+    CHECK_EQ(ev_key(INPUT_KEY_DOWN, INPUT_LOST), DG_ACT_NONE);
+    CHECK_EQ(m.sel, 0);
+    CHECK_EQ(dg_menu_take(&m, &old), 0u);
+    CHECK_EQ(ev_key(INPUT_KEY_SELECT, INPUT_LOST), DG_ACT_NONE);
+    CHECK_EQ(item, 99u);
+    /* A lost BACK ends the hold: no long exit. */
+    dg_live_init(&l, 0, 20000);
+    live_key(&l, INPUT_KEY_BACK, INPUT_PRESS, 500);
+    CHECK_EQ(live_key(&l, INPUT_KEY_BACK, INPUT_LOST, 600), DG_LIVE_STAY);
+    CHECK_EQ(dg_live_poll(&l, 500 + DG_LIVE_LONG_MS), DG_LIVE_STAY);
+    /* A lost BACK is no second press. */
+    dg_live_init(&l, 0, 20000);
+    live_key(&l, INPUT_KEY_BACK, INPUT_PRESS, 100);
+    CHECK_EQ(live_key(&l, INPUT_KEY_BACK, INPUT_LOST, 200), DG_LIVE_STAY);
+    CHECK_EQ(live_key(&l, INPUT_KEY_BACK, INPUT_LOST, 300), DG_LIVE_STAY);
+}

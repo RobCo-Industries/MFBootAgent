@@ -127,6 +127,12 @@ unsigned mt_menu_take(mt_menu_t *m, unsigned *old);
  */
 int mt_answer(const input_event_t *ev);
 
+/*
+ * 1 for a key event a menu acts on: a press or a repeat. 0 for a release,
+ * a lost key, any other event and NULL.
+ */
+int mt_key_acts(const input_event_t *ev);
+
 /* 1 when the event asks to stop a tool or close a view: a press of BACK, or Ctrl-C. */
 int mt_is_abort(const input_event_t *ev);
 

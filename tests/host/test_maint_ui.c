@@ -209,3 +209,30 @@ TEST(start_line_shows_the_flags)
     mt_line_start(line, sizeof(line), 0, 0, cfg);
     CHECK_STR(line, cfg);
 }
+
+TEST(a_lost_key_moves_nothing)
+{
+    mt_menu_t m;
+    input_event_t down = key(INPUT_KEY_DOWN, INPUT_LOST);
+    unsigned row = 99;
+
+    mt_menu_init(&m, MT_TOOLS);
+    CHECK_EQ(mt_menu_event(&m, &down, &row), MT_ACT_NONE);
+    CHECK_EQ(m.sel, 0);
+}
+
+TEST(a_key_acts_on_press_and_repeat)
+{
+    input_event_t ev = key(INPUT_KEY_DOWN, INPUT_PRESS);
+
+    CHECK(mt_key_acts(&ev));
+    ev = key(INPUT_KEY_DOWN, INPUT_REPEAT);
+    CHECK(mt_key_acts(&ev));
+    ev = key(INPUT_KEY_DOWN, INPUT_RELEASE);
+    CHECK(!mt_key_acts(&ev));
+    ev = key(INPUT_KEY_DOWN, INPUT_LOST);
+    CHECK(!mt_key_acts(&ev));
+    ev = chr('j');
+    CHECK(!mt_key_acts(&ev));
+    CHECK(!mt_key_acts(NULL));
+}

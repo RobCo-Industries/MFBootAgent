@@ -194,6 +194,8 @@ void dg_line_button(char *buf, size_t size, const char *key, int pressed);
 void dg_line_event(char *buf, size_t size, const input_event_t *ev);
 /* Name of a key code as the script backend's key command spells it, "unknown" past the table. */
 const char *dg_key_name(unsigned code);
+/* Type of an event for markers: "key", "char", "dial", "switch", or "other". */
+const char *dg_type_name(unsigned type);
 /* Source of an event for markers and the screen: "gpio", "serial", "script" or "other". */
 const char *dg_source_name(unsigned source);
 

@@ -46,7 +46,8 @@ int dg_menu_event(dg_menu_t *m, const input_event_t *ev, unsigned *item)
         return DG_ACT_NONE;
     }
     if (ev->type == INPUT_EV_KEY) {
-        if (ev->value == INPUT_RELEASE) {
+        /* A release or a lost key moves nothing. */
+        if (ev->value != INPUT_PRESS && ev->value != INPUT_REPEAT) {
             return DG_ACT_NONE;
         }
         switch (ev->code) {
@@ -150,7 +151,8 @@ int dg_live_event(dg_live_t *l, const input_event_t *ev, uint32_t now_ms)
     if (ev->type != INPUT_EV_KEY || ev->code != INPUT_KEY_BACK) {
         return DG_LIVE_STAY;
     }
-    if (ev->value == INPUT_RELEASE) {
+    /* A lost BACK ends the hold as a release does, and starts nothing. */
+    if (ev->value == INPUT_RELEASE || ev->value == INPUT_LOST) {
         l->back_down = 0;
         return DG_LIVE_STAY;
     }

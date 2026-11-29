@@ -228,8 +228,36 @@ TEST(input_lines)
     ev.type = 77;
     dg_line_event(buf, sizeof(buf), &ev);
     CHECK_STR(buf, "other   type 77");
+    ev.type = INPUT_EV_SWITCH;
+    ev.source = INPUT_SRC_SCRIPT;
+    ev.code = 0;
+    ev.value = 2;
+    dg_line_event(buf, sizeof(buf), &ev);
+    CHECK_STR(buf, "script  switch 0 pos 2");
+    ev.type = INPUT_EV_KEY;
+    ev.source = INPUT_SRC_GPIO;
+    ev.code = INPUT_KEY_UP;
+    ev.value = INPUT_LOST;
+    dg_line_event(buf, sizeof(buf), &ev);
+    CHECK_STR(buf, "gpio    key   up        lost");
+    ev.source = INPUT_SRC_GPIOX;
+    ev.code = INPUT_KEY_LIGHT;
+    dg_line_event(buf, sizeof(buf), &ev);
+    CHECK_STR(buf, "gpiox   key   light     lost");
+    CHECK_STR(dg_source_name(INPUT_SRC_GPIOX), "gpiox");
+    CHECK_STR(dg_source_name(9), "other");
+    CHECK_STR(dg_type_name(INPUT_EV_KEY), "key");
+    CHECK_STR(dg_type_name(INPUT_EV_CHAR), "char");
+    CHECK_STR(dg_type_name(INPUT_EV_DIAL), "dial");
+    CHECK_STR(dg_type_name(INPUT_EV_SWITCH), "switch");
+    CHECK_STR(dg_type_name(77), "other");
     CHECK_STR(dg_key_name(INPUT_KEY_UP), "up");
     CHECK_STR(dg_key_name(INPUT_KEY_COUNT), "unknown");
+    CHECK_STR(dg_key_name(INPUT_KEY_LIGHT), "light");
+    CHECK_STR(dg_key_name(INPUT_KEY_POWER), "power");
+    for (unsigned code = 0; code < INPUT_KEY_COUNT; code++) {
+        CHECK(dg_key_name(code) != NULL && dg_key_name(code)[0] != '\0');
+    }
 }
 
 TEST(progress_rate)

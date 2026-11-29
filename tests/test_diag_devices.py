@@ -170,6 +170,24 @@ def test_input_live_view(board, diag_image):
         assert got[-1][:3] == ("serial", "key", "back"), got
 
 
+def test_input_new_keys_switch_and_dial(board, diag_image):
+    with alone(diag_image, board) as vm:
+        open_view(vm)
+        key(vm, "light")
+        command(vm, "switch 0 2")
+        command(vm, "dial 3 1")
+        vm.wait_for(re.compile(r"ev=input_event source=script type=dial code=0x03 value=1\n"),
+                    timeout=TIMEOUT)
+        got = input_events(vm)
+        assert got[:4] == [("script", "key", "light", "1"), ("script", "key", "light", "0"),
+                           ("script", "switch", "0x00", "2"), ("script", "dial", "0x03", "1")], got
+        state(vm)
+        _, rows = dump(vm)
+        assert rows[28] == "script  switch 0 pos 2", rows
+        assert rows[29] == "script  dial  3 steps 1", rows
+        assert rows[27] == "script  key   light     release", rows
+
+
 def test_input_long_back_and_idle(board, diag_image):
     with alone(diag_image, board) as vm:
         open_view(vm)

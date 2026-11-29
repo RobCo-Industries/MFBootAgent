@@ -234,3 +234,21 @@ TEST(probe_absent_or_error)
     CHECK_EQ(mt_clock_now(I2C_ERR_TIMEOUT), MT_CN_ERROR);
     CHECK_EQ(mt_clock_now(RTC_ERR_ABSENT), MT_CN_ERROR);
 }
+
+TEST(a_lost_key_changes_nothing)
+{
+    static const unsigned codes[] = { INPUT_KEY_UP, INPUT_KEY_DOWN, INPUT_KEY_LEFT,
+                                      INPUT_KEY_RIGHT };
+    mt_clock_form_t f;
+    input_event_t ev;
+
+    mt_clock_init(&f, NULL);
+    for (unsigned i = 0; i < sizeof(codes) / sizeof(codes[0]); i++) {
+        memset(&ev, 0, sizeof(ev));
+        ev.type = INPUT_EV_KEY;
+        ev.code = (uint16_t)codes[i];
+        ev.value = INPUT_LOST;
+        CHECK_EQ(mt_clock_event(&f, &ev), MT_CF_NONE);
+    }
+    CHECK_STR(text(&f), "[2000]-01-01 00:00:00");
+}
