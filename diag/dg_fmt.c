@@ -212,6 +212,7 @@ const char *dg_source_name(unsigned source)
     case INPUT_SRC_GPIO:   return "gpio";
     case INPUT_SRC_SERIAL: return "serial";
     case INPUT_SRC_SCRIPT: return "script";
+    case INPUT_SRC_GPIOX:  return "gpiox";
     default:               return "other";
     }
 }

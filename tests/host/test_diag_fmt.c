@@ -240,6 +240,12 @@ TEST(input_lines)
     ev.value = INPUT_LOST;
     dg_line_event(buf, sizeof(buf), &ev);
     CHECK_STR(buf, "gpio    key   up        lost");
+    ev.source = INPUT_SRC_GPIOX;
+    ev.code = INPUT_KEY_LIGHT;
+    dg_line_event(buf, sizeof(buf), &ev);
+    CHECK_STR(buf, "gpiox   key   light     lost");
+    CHECK_STR(dg_source_name(INPUT_SRC_GPIOX), "gpiox");
+    CHECK_STR(dg_source_name(9), "other");
     CHECK_STR(dg_type_name(INPUT_EV_KEY), "key");
     CHECK_STR(dg_type_name(INPUT_EV_CHAR), "char");
     CHECK_STR(dg_type_name(INPUT_EV_DIAL), "dial");
