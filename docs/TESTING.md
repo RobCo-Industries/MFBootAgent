@@ -106,7 +106,7 @@ On a busy host, QEMU can stop the guest for longer than a tick period. The timer
 These skips go through RobCo-Core's `harness.hosttiming.skip()`, with the reason prefix `host timing:`. `tests/conftest.py` loads the library's `tests/target/conftest.py`, which counts them per board and fails the session when one board has more than one. On a loaded local machine, `--timing-skips-max=<n>` or `make test-target TIMING_SKIPS_MAX=<n>` allows more per board. `make test-target` runs pytest with `-rs`, so every skip reason prints at the end. The library tests its counting. `test_timing_skips.py` checks that this project loads it. The rule that decides when a timer failure may skip stays here in `tests/diag.py`: the library's skip carries no evidence check.
 - `test_diag_chain.py`: the agent's menu, choose `DIAG`, the image trusts the boot info and reaches `ready`. Alone and after `examples/chain1`. With both features: the maintenance screen's Verify entries passes the real `DIAG.SYS`, then `DIAG` boots from the menu with `boot_flags` bit 1 set and shows its menu.
 
-QEMU models no cache. The memory test proves that the flush runs over every byte, not that it reaches RAM on a board. Nothing here is validated on hardware.
+QEMU models no cache. The memory test proves that the flush runs over every byte, not that it reaches RAM on a board. One board has run the image, once: see [On a board](#on-a-board).
 
 `test_diag_mem.py` allows a full pass `HOST_ALLOWANCE`, 20 s, above 10 s. The input idle test waits 20 s. Each test file takes under 35 s per board.
 
@@ -190,19 +190,46 @@ What it did not show:
 - The maintenance screen, `MAINT.SYS`, `DIAG.SYS` and the delete of `MAINT.REQ`.
 - Any picture.
 
+#### With a monitor, 2026-11-28
+
+A Raspberry Pi Zero W ran this code again on 2026-11-28, at `d32fb54`, with an HDMI monitor. Jumper wires stood for the buttons again.
+
+What that run showed:
+
+- The wires drove the menu: `ev=select`, `ev=countdown state=stopped`, then `ev=choose` with `via=key`. A person saw the menu on the screen with three entries, and the highlight sat where the serial line put it.
+- The earlier stage's text stood above the menu, with the BIOS self test table.
+- DOWN held through power-on stopped the countdown and kept the menu up.
+- `DIAG.SYS` ran. Run all ended with `ev=diag_done ok=6 fail=0 absent=2 skipped=1`, and a person judged the eight video patterns good.
+- `MAINT.SYS` ran. A person drove check card, check images, view file, set clock and restart. Set clock answered `absent`.
+
+What it found:
+
+- The monitor locked onto the signal only after the boot sequence had passed. Holding DOWN through power-on keeps the menu up.
+- Check card finished a good run and left `Working: 79%` on the screen. The image has changed since, at `34304b2`: a good run of check card ends on `Working: 100%`. That change has not run on a board.
+
+What it did not show:
+
+- Real switches, and the debounce.
+- BACK, LEFT and RIGHT on the menu, and the 150 ms repeat.
+- The countdown on a screen.
+- The agent's maintenance screen, a maintenance request and the delete of `MAINT.REQ`.
+- Restore users.
+- Any sound. Nobody listened to the audio test.
+- Any other monitor.
+
 ## Hardware checklist
 
 The checklist for the whole terminal chain lives in UOS: see its [hardware checklist](https://github.com/RobCo-Industries/UOS/blob/master/docs/TESTING.md#hardware-checklist). It lists what you need and how to wire the serial line. Make the card with UOS's `make bootdir`, see [A real card](https://github.com/RobCo-Industries/UOS/blob/master/docs/BUILD.md#a-real-card). It takes `MFBOOT.SYS`, `MAINT.SYS` and `DIAG.SYS` from this repository.
 
-One row has run on a board, once: Boot agent, on 2026-11-27, on a Raspberry Pi Zero W with a serial adapter and no screen. Its markers came in two boots. Nobody checked its screen. In four boots of four the agent mounted the real card and read `BOOT.CFG` with three entries. Maintenance and Diagnostics have not run. The full result lives in UOS, under its [results](https://github.com/RobCo-Industries/UOS/blob/master/docs/TESTING.md#results). Record new results there.
+All three rows have a result from a board, a Raspberry Pi Zero W, in two runs. On 2026-11-27 the board had a serial adapter and no screen. The Boot agent row's markers came in two boots, and in four boots of four the agent mounted the real card and read `BOOT.CFG` with three entries. On 2026-11-28 the board had a monitor and ran this stage at `d32fb54`. A person saw the menu on the screen, run all of the diagnostics image ended with no failure, and the maintenance image ran five of its six tools. No maintenance request has run on a board, so the Maintenance row is in part. The full results live in UOS, under its [results](https://github.com/RobCo-Industries/UOS/blob/master/docs/TESTING.md#results). Its [rows](https://github.com/RobCo-Industries/UOS/blob/master/docs/TESTING.md#rows) say what each result word means. Record new results there.
 
 The rows of this stage:
 
 | Row | Do | Proof | Result |
 |---|---|---|---|
-| Boot agent | Wait | `@RC stage=bootagent ev=entries`, `ev=countdown state=start`, `ev=choose name=UOS via=timeout`, `ev=jump` | Markers seen, 2026-11-27, at `f7fcc2e`, in two boots. Not checked: the screen. |
-| Maintenance | After a request from UOS, pick Start the maintenance image, the fourth action of the maintenance screen | `@RC stage=bootagent ev=maint_open why=request`, `ev=choose name=MAINT`, `@RC stage=maint ev=ready` | Not run |
-| Diagnostics | Press a key in the countdown, move to `DIAG`, press Enter. In the image, press `A` to run all | `@RC stage=diag ev=ready`, then `ev=diag_done` | Not run |
+| Boot agent | Wait | `@RC stage=bootagent ev=entries`, `ev=countdown state=start`, `ev=choose name=UOS via=timeout`, `ev=jump` | Markers seen, 2026-11-27, at `f7fcc2e`, in two boots. Ran with a screen, 2026-11-28, at `d32fb54`: a person saw the menu with its three entries, and the highlight where the serial line put it. Not checked: the countdown on a screen. |
+| Maintenance | After a request from UOS, pick Start the maintenance image, the fourth action of the maintenance screen | `@RC stage=bootagent ev=maint_open why=request`, `ev=choose name=MAINT`, `@RC stage=maint ev=ready` | In part, 2026-11-28, at `d32fb54`. The maintenance image ran, and a person drove check card, check images, view file, set clock and restart. Not checked: a request from UOS, the agent's maintenance screen, restore users. Check card showed one fault: see [On a board](#on-a-board). |
+| Diagnostics | Press a key in the countdown, move to `DIAG`, press Enter. In the image, press `A` to run all | `@RC stage=diag ev=ready`, then `ev=diag_done` | Ran with a screen, 2026-11-28, at `d32fb54`. Run all ended with `ev=diag_done ok=6 fail=0 absent=2 skipped=1`, and a person judged the eight video patterns good. |
 
 `ev=diag_done` comes only after run all. The image starts no test by itself.
 

@@ -2,7 +2,7 @@
 
 This manual is for a person with a Raspberry Pi, an SD card with the RobCo chain on it, and a serial cable or a screen.
 
-One board has run this stage, once, with a serial line, no screen and wires in place of buttons: see the [hardware checklist](TESTING.md#hardware-checklist). Every other behaviour below was seen in QEMU only. For the GPIO buttons, see [Buttons](#buttons).
+A Raspberry Pi Zero W has run this stage in two runs, with wires in place of buttons, the second time with a monitor: see the [hardware checklist](TESTING.md#hardware-checklist). Every other behaviour below was seen in QEMU only. For the GPIO buttons, see [Buttons](#buttons).
 
 ## What MFBootAgent is
 
@@ -62,7 +62,7 @@ Hold UP or DOWN and the bar moves again after half a second, then every 150 ms. 
 
 At start the stage samples the pins for 100 ms. If every button reads pressed, it takes that as no buttons wired and stops reading them. The keyboard on the serial line still works. A button held down at power-on does not stop the others, as long as one button reads released. A button still held when the check ends counts as one press once the menu shows. Hold BACK at power-on to open the maintenance screen. Hold SELECT to boot the default entry at once. When a maintenance request or the earlier stage opens the maintenance screen at start, a button held at power-on does nothing on it. Release the button and press again to use the screen.
 
-The QEMU tests press the buttons as clean level changes, with no bounce. One board has run this code, with wires touched by hand in place of switches. UP, DOWN and SELECT worked, and the half-second repeat showed. No board with real switches has run it. See [On a board](TESTING.md#on-a-board).
+The QEMU tests press the buttons as clean level changes, with no bounce. A board has run this code in two runs, with wires in place of switches. UP, DOWN and SELECT worked, and the half-second repeat showed. DOWN held through power-on stopped the countdown and kept the menu up. No board with real switches has run it. See [On a board](TESTING.md#on-a-board).
 
 The diagnostics image reads the same six pins, plus a dial. See [DIAG.md](DIAG.md). The maintenance image reads the same six pins. See [MAINT.md](MAINT.md).
 

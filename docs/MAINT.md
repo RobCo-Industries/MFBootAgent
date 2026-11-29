@@ -2,7 +2,7 @@
 
 `MAINT.SYS` is the tool a person at the terminal uses when UOS cannot be used. It checks the card and its images, shows a configuration file, sets the clock chip, puts back the default user file and restarts the terminal. The sources are in `maint/`. The contract is the "Maintenance image" section of BOOT_PROTOCOL.md in RobCo-Core.
 
-Every number on this page comes from QEMU. Nothing has been tried on real hardware.
+Every number on this page comes from QEMU. One board has run the image once, with five of its six tools: see [On a board](TESTING.md#on-a-board).
 
 ## The image
 
