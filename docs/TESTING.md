@@ -10,19 +10,19 @@ Before the host tests, `make check-pins` runs `make check-workflows`. That targe
 |---|---|
 | `test_bootcfg.c` | `[maint]` skipped without a count. The spec's three examples verbatim, the order of results per entry header, every limit, the path and `cmdline` rules, upper-case paths, last value wins, `[boot]` twice, duplicates, more than 8 usable entries, unusable sections that take no slot, defaults, syntax errors |
 | `test_menu.c` | Every key in every state, the countdown to zero, a key stopping it, `timeout = 0`, digits past the entries, the wrap of `timer_now_ms()` |
-| `test_diag_menu.c` | The diagnostics menu and the live view exit rule. The port request rule of `src/portreq.c` for `diag`: live in its turn, stale once dropped, and no key for the menu. |
+| `test_diag_menu.c` | The diagnostics menu and the live view exit rule. A lost key moves no bar, and a lost BACK ends its hold and counts as no press. The port request rule of `src/portreq.c` for `diag`: live in its turn, stale once dropped, and no key for the menu. |
 | `test_diag_fmt.c` | The diagnostics lines and markers, a name for every key code and event type, the switch row and the lost key row, every row text within 26 columns, the progress rate and its end line, and the timer, RNG, video and expander verdicts |
 | `test_diag_mem.c` | The memory ranges, the patterns, and the boot info's RAM against the mailbox's |
 | `test_diag_sd.c` | The SD read plan, the image rule, the directory scan, the write guard and a blank card ID |
 | `test_menulines.c` | Every line of the screen and the 79-column limit |
 | `test_boot.c` | Loader results to codes and lines, the accepted subtypes, the header check order up to the subtype, the boot info fields this stage writes, the four cases of the `boot_flags` bit 1 rule |
 | `test_keymap.c` | Every key code with press, repeat and release, every character, other events |
-| `test_maint_ui.c` | The maintenance image's menu, the yes and no rule of a question, a held key that answers once, the stop keys, the tool names and every row within 79 columns |
+| `test_maint_ui.c` | The maintenance image's menu, the yes and no rule of a question, a lost key that moves nothing, the rule that a menu acts on a press or a repeat only, a held key that answers once, the stop keys, the tool names and every row within 79 columns |
 | `test_maint_cfg.c` | `[maint]` of `BOOT.CFG`: off by default, `on` and `off` in any case, bad values, last value wins, two sections, unknown keys, a bad line |
 | `test_maint_walk.c` | The check card walk over a fake tree: counts, each failure with its path, a folder read error, the depth and path limits, a stop that closes every folder, a root that does not open |
 | `test_maint_home.c` | The `/UOS/HOME` entries view file lists and the `TERMINAL.CFG` path limit |
 | `test_maint_view.c` | The view file pager: line ends, wraps, tabs, binary bytes shown as `.`, the 16384-byte cap, an empty file |
-| `test_maint_clock.c` | The set clock form: buttons, typed digits, wraps, and the check of the chip's range and the calendar. With a fake clock: a failed write, a failed read back, a read back earlier or more than 2 s later |
+| `test_maint_clock.c` | The set clock form: buttons, a lost key that changes nothing, typed digits, wraps, and the check of the chip's range and the calendar. With a fake clock: a failed write, a failed read back, a read back earlier or more than 2 s later |
 | `test_maint_users.c` | The restore users decision table: only a yes after the question writes |
 | `test_maint_marker.c` | Marker values with text from the card: each marker built with a hostile name, then split and decoded as a reader does. The encoder `dg_mval()` is shared by `MAINT.SYS` and `DIAG.SYS`. |
 | `test_startkeys.c` | The start key rule on the road into `MAINT.SYS`: each button held through the handoff, its guard press, repeats and release dropped, the next press acting, port and console keys acting, another button acting |

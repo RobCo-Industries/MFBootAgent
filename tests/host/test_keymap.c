@@ -48,7 +48,7 @@ TEST(releases_and_odd_values_do_nothing)
 
     for (code = 0; code < INPUT_KEY_COUNT; code++) {
         CHECK_EQ(map(INPUT_EV_KEY, code, INPUT_RELEASE), MFB_K_NONE);
-        CHECK_EQ(map(INPUT_EV_KEY, code, 3), MFB_K_NONE);
+        CHECK_EQ(map(INPUT_EV_KEY, code, INPUT_LOST), MFB_K_NONE);
         CHECK_EQ(map(INPUT_EV_KEY, code, -1), MFB_K_NONE);
     }
 }

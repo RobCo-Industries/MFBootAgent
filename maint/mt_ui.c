@@ -104,7 +104,7 @@ int mt_menu_event(mt_menu_t *m, const input_event_t *ev, unsigned *row)
         return MT_ACT_NONE;
     }
     if (ev->type == INPUT_EV_KEY) {
-        if (ev->value == INPUT_RELEASE) {
+        if (!mt_key_acts(ev)) {
             return MT_ACT_NONE;
         }
         switch (ev->code) {
@@ -171,6 +171,12 @@ int mt_answer(const input_event_t *ev)
         return MT_ANS_NO;
     }
     return MT_ANS_NONE;
+}
+
+int mt_key_acts(const input_event_t *ev)
+{
+    return ev != NULL && ev->type == INPUT_EV_KEY &&
+           (ev->value == INPUT_PRESS || ev->value == INPUT_REPEAT);
 }
 
 int mt_is_abort(const input_event_t *ev)

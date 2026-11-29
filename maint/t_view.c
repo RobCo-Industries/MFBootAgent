@@ -155,7 +155,7 @@ static int choose(void)
         if (mt_is_abort(&ev)) {
             return -1;
         }
-        if (ev.type != INPUT_EV_KEY || ev.value == INPUT_RELEASE) {
+        if (!mt_key_acts(&ev)) {
             continue;
         }
         if (ev.code == INPUT_KEY_SELECT && ev.value == INPUT_PRESS) {
@@ -266,7 +266,7 @@ static void page(const char *path, uint32_t size)
         if (mt_is_abort(&ev)) {
             return;
         }
-        if (ev.type != INPUT_EV_KEY || ev.value == INPUT_RELEASE) {
+        if (!mt_key_acts(&ev)) {
             continue;
         }
         if (ev.code == INPUT_KEY_SELECT && ev.value == INPUT_PRESS) {
