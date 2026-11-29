@@ -204,11 +204,15 @@ typedef struct {
     uint32_t period_ms;
     uint32_t last_ms;
     int started;
+    unsigned pct;       /* the last percent shown */
 } dg_rate_t;
 
 void dg_rate_init(dg_rate_t *r, uint32_t period_ms);
 /* 1 when a line is due at now_ms, and starts a new period. Survives timer wrap. */
 int dg_rate_due(dg_rate_t *r, uint32_t now_ms);
+/* 1 when a run ended well and has not shown 100 yet, whether or not it showed
+ * a figure before. A stopped or failed run keeps its last true figure. */
+int dg_rate_end_due(const dg_rate_t *r, int ok);
 
 /* Percent of done in total, 0 to 100, with no overflow. */
 unsigned dg_percent(uint64_t done, uint64_t total);

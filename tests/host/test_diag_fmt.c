@@ -246,6 +246,19 @@ TEST(progress_rate)
     CHECK(dg_rate_due(&r, 0xFFFFFF00u));
     CHECK(!dg_rate_due(&r, 0x00000010u));
     CHECK(dg_rate_due(&r, 0x000001F4u));
+    /* The end line: once after a good run, even one that showed no figure. */
+    dg_rate_init(&r, 500);
+    CHECK(dg_rate_end_due(&r, 1));
+    CHECK(!dg_rate_end_due(&r, 0));
+    r.pct = 100;
+    CHECK(!dg_rate_end_due(&r, 1));
+    dg_rate_init(&r, 500);
+    CHECK(dg_rate_due(&r, 1000));
+    r.pct = 79;
+    CHECK(dg_rate_end_due(&r, 1));
+    CHECK(!dg_rate_end_due(&r, 0));
+    r.pct = 100;
+    CHECK(!dg_rate_end_due(&r, 1));
     CHECK_EQ(dg_percent(0, 0), 0);
     CHECK_EQ(dg_percent(5, 0), 0);
     CHECK_EQ(dg_percent(0, 10), 0);

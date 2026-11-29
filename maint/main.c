@@ -192,9 +192,19 @@ void mt_progress(dg_rate_t *rate, unsigned row, const char *name, uint64_t done,
         return;
     }
     pct = dg_percent(done, total);
+    rate->pct = pct;
     k_snprintf(line, sizeof(line), "Working: %u%%", pct);
     mt_work_line(row, line, 0);
     mt_mark("progress name=%s pct=%u", name, pct);
+}
+
+void mt_progress_end(dg_rate_t *rate, unsigned row, const char *name, int ok)
+{
+    if (dg_rate_end_due(rate, ok)) {
+        rate->pct = 100;
+        mt_work_line(row, "Working: 100%", 0);
+        mt_mark("progress name=%s pct=100", name);
+    }
 }
 
 /* ---- Input ----------------------------------------------------------- */

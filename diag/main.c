@@ -175,9 +175,22 @@ void dg_progress(dg_rate_t *rate, unsigned row, const char *name, const char *st
         return;
     }
     pct = dg_percent(done, total);
+    rate->pct = pct;
     k_snprintf(line, sizeof(line), "%s: %u%%", step, pct);
     dg_work_line(row, line, 0);
     dg_mark("diag_progress name=%s step=%s pct=%u", name, step, pct);
+}
+
+void dg_progress_end(dg_rate_t *rate, unsigned row, const char *name, const char *step, int ok)
+{
+    char line[DG_LINE_MAX];
+
+    if (dg_rate_end_due(rate, ok)) {
+        rate->pct = 100;
+        k_snprintf(line, sizeof(line), "%s: 100%%", step);
+        dg_work_line(row, line, 0);
+        dg_mark("diag_progress name=%s step=%s pct=100", name, step);
+    }
 }
 
 /* ---- Input ----------------------------------------------------------- */

@@ -31,6 +31,8 @@ def test_full_range(board, diag_image):
         assert int(m["ms"]) / 1000 < 10 + HOST_ALLOWANCE and took < 10 + HOST_ALLOWANCE, m
         prog = [p for p in events(vm, "diag_progress") if p["name"] == "mem"]
         assert prog and {p["step"] for p in prog} <= {"addr", "walk", "check", "inverse"}
+        # A good run ends on 100.
+        assert (prog[-1]["step"], prog[-1]["pct"]) == ("inverse", "100"), prog[-1]
         # At most one progress line per 500 ms, give or take one line.
         assert len(prog) <= int(m["ms"]) / 500 + 2, (len(prog), m["ms"])
 
@@ -62,4 +64,6 @@ def test_abort_by_key(board, diag_image):
         assert time.monotonic() - t0 < 2 + 3, "the abort took too long"
         m = [x for x in events(vm, "diag") if x["name"] == "mem"][0]
         assert (m["result"], m["why"]) == ("skipped", "abort"), m
+        prog = [p for p in events(vm, "diag_progress") if p["name"] == "mem"]
+        assert all(p["pct"] != "100" for p in prog), prog
         assert state(vm)["phase"] == "menu"
