@@ -14,7 +14,7 @@ What works, in QEMU on `raspi0`, `raspi1ap`, `raspi2b` and `raspi3b`:
 - It checks the chosen image's header and subtype, loads it and hands off with the boot info.
 - A failed load shows an error line and the menu stays.
 - A maintenance screen checks every entry and shows the system and the configuration.
-- GPIO buttons drive the menu. QEMU tests press them through qtest. On a board, wires touched by hand on UP, DOWN and SELECT drove the menu once. Real switches are untested.
+- GPIO buttons drive the menu. QEMU tests press them through qtest. On a board, jumper wires on the button pins have driven the menu in two runs. Real switches are untested.
 
 It also builds `DIAG.SYS`, a diagnostics image with nine hardware tests. See [docs/DIAG.md](docs/DIAG.md).
 
@@ -22,7 +22,7 @@ It also builds `MAINT.SYS`, the maintenance image with six tools for the card, t
 
 Every planned part exists now: the menu, the maintenance screen, the buttons and the diagnostics image.
 
-One run on a real board, a Raspberry Pi Zero W on 2026-11-27, with a serial line and no screen. The agent printed its menu on the serial line and booted UOS, by the countdown and by a wire on the SELECT pin. The maintenance screen, `MAINT.SYS` and `DIAG.SYS` have not run on a board. The checklist is in [docs/TESTING.md](docs/TESTING.md#hardware-checklist).
+Two runs on a real board, a Raspberry Pi Zero W. On 2026-11-27, with a serial line and no screen, the agent printed its menu on the serial line and booted UOS, by the countdown and by a wire on the SELECT pin. On 2026-11-28, with a monitor, a person saw the menu on the screen, run all of `DIAG.SYS` ended with no failure, and `MAINT.SYS` ran five of its six tools. Check card left `Working: 79%` on the screen after a good run. That is fixed since, and the fix has not run on a board. The maintenance screen and a maintenance request have not run on a board. The checklist is in [docs/TESTING.md](docs/TESTING.md#hardware-checklist).
 
 Not planned: TFTP boot, USB boot, holotape boot and image signatures.
 

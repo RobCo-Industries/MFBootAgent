@@ -35,6 +35,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `MAINT.SYS` drops the button events queued before its menu shows, and the repeats and release of a button held since then, with the agent's start screen rule, now shared in `src/startkeys.c`. A button held at power-on through the agent runs no tool in the image.
 - QEMU tests of the whole road with the real `MAINT.SYS`: a request, the agent's screen, the image, its restart and a normal next boot, and restore users through the chain.
 - `docs/TESTING.md` records the first run on a board: a Raspberry Pi Zero W on 2026-11-27, at `f7fcc2e`, with a serial line and no screen. The Boot agent row's markers came. Wires touched by hand on DOWN, UP and SELECT moved the bar and booted UOS. Maintenance and Diagnostics have not run on a board.
+- `docs/TESTING.md` records the second run on a board: a Raspberry Pi Zero W on 2026-11-28, at `d32fb54`, with a monitor. A person saw the menu on the screen. Run all of `DIAG.SYS` ended with `ok=6 fail=0 absent=2 skipped=1`. `MAINT.SYS` ran check card, check images, view file, set clock and restart. A maintenance request and the agent's maintenance screen have not run on a board.
 
 ### Changed
 

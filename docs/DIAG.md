@@ -2,7 +2,7 @@
 
 `DIAG.SYS` checks the hardware of a terminal. It runs the long and interactive tests. RETROS-BIOS runs the short, bounded ones at power-on. The sources are in `diag/`.
 
-Every number on this page comes from QEMU. Nothing has been tried on real hardware.
+Every number on this page comes from QEMU. One board has run the image once, and run all ended with no failure: see [On a board](TESTING.md#on-a-board).
 
 ## The image
 
