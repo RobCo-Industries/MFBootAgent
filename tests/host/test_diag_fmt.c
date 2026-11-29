@@ -230,6 +230,11 @@ TEST(input_lines)
     CHECK_STR(buf, "other   type 77");
     CHECK_STR(dg_key_name(INPUT_KEY_UP), "up");
     CHECK_STR(dg_key_name(INPUT_KEY_COUNT), "unknown");
+    CHECK_STR(dg_key_name(INPUT_KEY_LIGHT), "light");
+    CHECK_STR(dg_key_name(INPUT_KEY_POWER), "power");
+    for (unsigned code = 0; code < INPUT_KEY_COUNT; code++) {
+        CHECK(dg_key_name(code) != NULL && dg_key_name(code)[0] != '\0');
+    }
 }
 
 TEST(progress_rate)

@@ -11,7 +11,7 @@ Before the host tests, `make check-pins` runs `make check-workflows`. That targe
 | `test_bootcfg.c` | `[maint]` skipped without a count. The spec's three examples verbatim, the order of results per entry header, every limit, the path and `cmdline` rules, upper-case paths, last value wins, `[boot]` twice, duplicates, more than 8 usable entries, unusable sections that take no slot, defaults, syntax errors |
 | `test_menu.c` | Every key in every state, the countdown to zero, a key stopping it, `timeout = 0`, digits past the entries, the wrap of `timer_now_ms()` |
 | `test_diag_menu.c` | The diagnostics menu and the live view exit rule. The port request rule of `src/portreq.c` for `diag`: live in its turn, stale once dropped, and no key for the menu. |
-| `test_diag_fmt.c` | The diagnostics lines and markers, every row text within 26 columns, the progress rate and its end line, and the timer, RNG, video and expander verdicts |
+| `test_diag_fmt.c` | The diagnostics lines and markers, a name for every key code, every row text within 26 columns, the progress rate and its end line, and the timer, RNG, video and expander verdicts |
 | `test_diag_mem.c` | The memory ranges, the patterns, and the boot info's RAM against the mailbox's |
 | `test_diag_sd.c` | The SD read plan, the image rule, the directory scan, the write guard and a blank card ID |
 | `test_menulines.c` | Every line of the screen and the 79-column limit |

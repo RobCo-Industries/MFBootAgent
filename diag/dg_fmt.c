@@ -185,10 +185,12 @@ void dg_line_button(char *buf, size_t size, const char *key, int pressed)
 const char *dg_key_name(unsigned code)
 {
     /* The names of the script backend's key command. */
-    static const char *const keys[INPUT_KEY_COUNT] = {
+    static const char *const keys[] = {
         "none", "up", "down", "left", "right", "select", "back",
-        "f1", "f2", "f3", "f4", "dial_push",
+        "f1", "f2", "f3", "f4", "dial_push", "light", "power",
     };
+    /* A new key code fails the build until it has a name here. */
+    _Static_assert(sizeof(keys) / sizeof(keys[0]) == INPUT_KEY_COUNT, "a name per key code");
 
     return code < INPUT_KEY_COUNT ? keys[code] : "unknown";
 }
