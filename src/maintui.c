@@ -15,6 +15,7 @@
 #include <robco/uart.h>
 
 #include "boot.h"
+#include "kbdtext.h"
 #include "keymap.h"
 #include "maintreq.h"
 #include "maintscr.h"
@@ -73,7 +74,8 @@ static void draw_all(void)
     for (i = 0; i < MFB_MS_ITEMS; i++) {
         draw_item(i, 1);
     }
-    row(MFB_MS_ROW_HELP, mfb_ms_help(), CONSOLE_ATTR_DIM, 1);
+    mfb_key_hint(line, sizeof(line), mfb_ms_help(), mfb.kbd);
+    row(MFB_MS_ROW_HELP, line, CONSOLE_ATTR_DIM, 1);
     clear_out(0);
 }
 

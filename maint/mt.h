@@ -45,6 +45,7 @@ typedef struct {
     int mount_rc;       /* fs_mount_boot() result, PART_BOOT_OK when mounted */
     int mounted;        /* the boot volume is mounted as MT_VOL */
     int i2c_rc;         /* i2c_init() result, 1 before the first call */
+    int kbd;            /* the matrix keyboard started: the hint rows name its keys */
     dg_sd_guard_t guard; /* every card access goes through it */
     mt_cfg_t cfg;       /* the [maint] settings in use */
 #ifdef MT_TEST

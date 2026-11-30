@@ -241,6 +241,44 @@ def char(vm, c):
     assert reply.status == "ok", reply
 
 
+# Key numbers of the terminal's matrix keyboard, from the layout table of
+# the library's kbd.md. A "kbd <key> <1|0>" line on the port feeds one.
+KBD = {
+    "1": 2, "2": 3, "3": 4, "4": 5, "5": 6, "6": 7, "7": 8, "8": 9, "9": 41, "0": 42,
+    "a": 22, "i": 19, "j": 28, "k": 29, "l": 61, "m": 38, "q": 12, "r": 15, "y": 17,
+    "space": 67, "return": 64, "back": 45, "esc": 56, "shift": 31, "ctrl": 65, "alt": 66,
+    "lock": 21, "stop": 75,
+}
+
+
+def _kbd_line(name, down):
+    return f"kbd {KBD[name]} {1 if down else 0}"
+
+
+def _kbd_send(vm, lines):
+    """Sends the lines in one write. Every reply must be ok."""
+    replies = batch(vm, lines)
+    assert [r.status for r in replies] == ["ok"] * len(lines), (lines, replies)
+
+
+def kbd(vm, name, hold_ms=0):
+    """Presses and releases one keyboard key, held `hold_ms` of guest time."""
+    lines = [_kbd_line(name, True)]
+    if hold_ms:
+        lines.append(f"wait {hold_ms}")
+    lines.append(_kbd_line(name, False))
+    _kbd_send(vm, lines)
+
+
+def kbd_chord(vm, mod, name, hold_ms=0):
+    """Holds `mod`, presses and releases `name`, then lets `mod` go, in one write."""
+    lines = [_kbd_line(mod, True), _kbd_line(name, True)]
+    if hold_ms:
+        lines.append(f"wait {hold_ms}")
+    lines += [_kbd_line(name, False), _kbd_line(mod, False)]
+    _kbd_send(vm, lines)
+
+
 def screenshot(vm, tmp_path, name="screen"):
     ppm = tmp_path / f"{name}.ppm"
     vm.screendump(ppm)

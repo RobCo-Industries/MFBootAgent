@@ -21,7 +21,8 @@ def check_diag_booted(vm):
     assert (load["subtype"], load["name"], load["addr"]) == ("3", "DIAG", "0x00400000"), load
     assert one(vm, "handoff")["trusted"] == "1"
     order = [m["ev"] for m in vm.markers() if m.get("stage") == "diag"]
-    assert order == ["boot", "handoff", "screen", "mmu", "input", "selfcheck", "ready"], order
+    assert order == ["boot", "handoff", "screen", "mmu", "i2c", "keyboard", "input", "selfcheck",
+                     "ready"], order
     assert one(vm, "selfcheck")["rc"] == "ok"
     st = state(vm)
     assert (st["phase"], st["trusted"]) == ("menu", "1"), st

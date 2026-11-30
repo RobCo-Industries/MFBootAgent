@@ -27,6 +27,7 @@
 
 #include "boot.h"
 #include "bootcfg.h"
+#include "kbdtext.h"
 #include "maintscr.h"
 #include "menu.h"
 #include "menulines.h"
@@ -489,10 +490,12 @@ static void draw_entry(unsigned i, int to_uart)
 static void draw_status(int to_uart)
 {
     char line[MFB_LINE_MAX];
+    char hint[MFB_LINE_MAX];
 
     mfb_line_status(line, sizeof(line), menu.counting, menu.stopped,
                     mfb_menu_left(&menu, timer_now_ms()), mfb_cfg.entry[mfb_cfg.def].name);
-    put_row(after_row(MFB_ROW_STATUS_AFTER), line, CONSOLE_ATTR_NORMAL, to_uart);
+    mfb_key_hint(hint, sizeof(hint), line, mfb.kbd);
+    put_row(after_row(MFB_ROW_STATUS_AFTER), hint, CONSOLE_ATTR_NORMAL, to_uart);
 }
 
 /*
@@ -551,7 +554,8 @@ static void draw_menu(void)
         draw_entry(i, 1);
     }
     clear_row(after_row(0));
-    put_row(after_row(MFB_ROW_HELP_AFTER), mfb_line_help(), CONSOLE_ATTR_DIM, 1);
+    mfb_key_hint(line, sizeof(line), mfb_line_help(), mfb.kbd);
+    put_row(after_row(MFB_ROW_HELP_AFTER), line, CONSOLE_ATTR_DIM, 1);
     draw_status(1);
     clear_row(after_row(MFB_ROW_ERROR_AFTER));
     clear_row(after_row(MFB_ROW_START_AFTER));

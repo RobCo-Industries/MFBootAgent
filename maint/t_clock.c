@@ -12,6 +12,7 @@
 #include <robco/rtc.h>
 
 #include "mt.h"
+#include "../src/kbdtext.h"
 #include "mt_clock.h"
 
 static const char *chip_name(int chip)
@@ -22,10 +23,14 @@ static const char *chip_name(int chip)
 static void draw_form(const mt_clock_form_t *f, const char *now)
 {
     char line[MT_LINE_MAX];
+    char hint[MT_LINE_MAX];
     char text[24];
 
     mt_work_line(0, "Set the clock chip, UTC, 2000-01-01 to 2099-12-31.", 0);
-    mt_work_line(1, "LEFT/RIGHT: field  UP/DOWN: change  0-9: type  ENTER: write  ESC: cancel", 0);
+    mfb_key_hint(hint, sizeof(hint),
+                 "LEFT/RIGHT: field  UP/DOWN: change  0-9: type  ENTER: write  ESC: cancel",
+                 mt.kbd);
+    mt_work_line(1, hint, 0);
     k_snprintf(line, sizeof(line), "Clock now: %s", now);
     mt_work_line(3, line, 0);
     mt_clock_text(f, text, sizeof(text));
@@ -44,6 +49,7 @@ void mt_tool_clock(mt_run_t *r)
     char want_text[DT_ISO_SIZE];
     char got_text[DT_ISO_SIZE];
     char line[MT_LINE_MAX];
+    char hint[MT_LINE_MAX];
     int rc;
     int ap;
 
@@ -118,7 +124,8 @@ void mt_tool_clock(mt_run_t *r)
     (void)dt_format_iso(&want, want_text, sizeof(want_text));
     k_snprintf(line, sizeof(line), "Write %s to the clock chip? ENTER or Y: yes. Other keys: no.",
                want_text);
-    mt_work_line(6, line, 1);
+    mfb_key_hint(hint, sizeof(hint), line, mt.kbd);
+    mt_work_line(6, hint, 1);
     mt_mark("ask what=set_clock value=%s", want_text);
     if (mt_ask() != MT_ANS_YES) {
         r->result = MT_REFUSED;

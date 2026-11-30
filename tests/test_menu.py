@@ -66,7 +66,7 @@ def check_booted(vm, index, via):
 def test_markers_and_golden(board, mfboot_image, test_os, need_mtools, tmp_path):
     with alone(mfboot_image, board, card(tmp_path, os_files(test_os))) as vm:
         vm.wait_for(READY, timeout=TIMEOUT)
-        assert order(vm) == ["boot", "handoff", "screen", "input", "selfcheck", "mount",
+        assert order(vm) == ["boot", "handoff", "screen", "keyboard", "input", "selfcheck", "mount",
                              "maint_req", "config", "entries", "ready"], vm.serial
         cfg = one(vm, "config")
         assert (cfg["result"], cfg["entries"], cfg["default_found"]) == ("ok", "3", "1")

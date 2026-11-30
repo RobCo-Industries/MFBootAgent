@@ -18,6 +18,7 @@
 #include <robco/gpio.h>
 #include <robco/i2c.h>
 #include <robco/input.h>
+#include <robco/kbd.h>
 #include <robco/irq.h>
 #include <robco/klibc.h>
 #include <robco/part.h>
@@ -30,12 +31,15 @@
 #include <robco/uart_mini.h>
 
 #include "mt.h"
+#include "../src/kbdtext.h"
 #include "../src/portreq.h"
 #include "../src/startkeys.h"
 
 #define SCREEN_W 640u
 #define SCREEN_H 480u
 #define DEBOUNCE_MS 20u
+#define KBD_DELAY_MS 500u   /* a held named key of the keyboard repeats after this */
+#define KBD_RATE_MS 150u    /* and then this often */
 /* The longest wait for the GPIO stuck-line guard at start. */
 #define GUARD_WAIT_MS 1000u
 /* The longest wait for one input event in the main loop. */
@@ -292,6 +296,7 @@ static void draw_status(int to_uart)
 static void draw_menu(int to_uart)
 {
     char line[MT_LINE_MAX];
+    char hint[MT_LINE_MAX];
     unsigned i;
 
     if (mt.fb_ok) {
@@ -309,7 +314,8 @@ static void draw_menu(int to_uart)
             uart_putc('\n');
         }
     }
-    put_row(MT_ROW_HELP, mt_line_help(), CONSOLE_ATTR_DIM, to_uart);
+    mfb_key_hint(hint, sizeof(hint), mt_line_help(), mt.kbd);
+    put_row(MT_ROW_HELP, hint, CONSOLE_ATTR_DIM, to_uart);
     draw_status(to_uart);
     put_row(MT_ROW_RULE2, mt_line_rule(), CONSOLE_ATTR_DIM, 0);
 }
@@ -583,6 +589,9 @@ static void init_input(void)
     int serial;
     int script = INPUT_ERR_NO_UART;
     int gpio;
+    int i2c;
+    int kbd;
+    uint32_t t0;
     unsigned i;
 
     input_init();
@@ -591,6 +600,14 @@ static void init_input(void)
     if (mini == 0) {
         script = input_script_start();
     }
+    /* The matrix keyboard: a chip that does not answer changes nothing. */
+    t0 = timer_now_ms();
+    i2c = mt_i2c();
+    kbd = input_kbd_start(&kbd_terminal, KBD_DELAY_MS, KBD_RATE_MS, 0);
+    mt_mark("keyboard result=%s rc=%d attach=%d i2c=%d ms=%u",
+            mfb_kbd_result(kbd, input_kbd_attach_rc()), kbd, input_kbd_attach_rc(), i2c,
+            (unsigned)(timer_now_ms() - t0));
+    mt.kbd = kbd == 0;
     for (i = 0; i < sizeof(buttons) / sizeof(buttons[0]); i++) {
         (void)input_gpio_add_button(buttons[i].pin, buttons[i].code, 0, GPIO_PULL_UP);
     }
