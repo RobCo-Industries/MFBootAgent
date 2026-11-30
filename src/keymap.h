@@ -3,8 +3,8 @@
  * Pure code: the host tests link it.
  *
  * Every backend feeds the same queue: the console (ANSI keys and
- * characters), the GPIO buttons and the maintenance port's injected
- * events. This file turns one event into one logical key.
+ * characters), the GPIO buttons, the matrix keyboard and the maintenance
+ * port's injected events. This file turns one event into one logical key.
  */
 #ifndef MFB_KEYMAP_H
 #define MFB_KEYMAP_H
@@ -15,8 +15,8 @@
 #define MFB_K_OTHER     1   /* no action, but it is a key: it stops the countdown */
 #define MFB_K_UP        2
 #define MFB_K_DOWN      3
-#define MFB_K_SELECT    4   /* ENTER on the console, SELECT on the buttons */
-#define MFB_K_BACK      5   /* BACK on the buttons, ESC on the console */
+#define MFB_K_SELECT    4   /* ENTER, SELECT on the buttons, RETURN */
+#define MFB_K_BACK      5   /* BACK on the buttons or keyboard, ESC */
 #define MFB_K_MAINT     6   /* M or m */
 #define MFB_K_QUIT      7   /* Q or q */
 #define MFB_K_REBOOT    8   /* R or r */
@@ -37,7 +37,7 @@
 int mfb_key_map(const input_event_t *ev);
 
 /* Why the maintenance screen opened, for its marker. */
-#define MFB_WHY_KEY     0   /* M on the console */
+#define MFB_WHY_KEY     0   /* M on the console or the keyboard */
 #define MFB_WHY_BUTTON  1   /* BACK on the buttons, or a BACK the port injected */
 #define MFB_WHY_PORT    2   /* the maint command on the maintenance port */
 #define MFB_WHY_FLAG    3   /* boot_flags bit 1 arrived set */

@@ -36,6 +36,7 @@ PYTHON     ?= python3
 PURE_SRCS  := \
               src/boot.c \
               src/bootcfg.c \
+              src/kbdtext.c \
               src/keymap.c \
               src/maintreq.c \
               src/maintscr.c \
