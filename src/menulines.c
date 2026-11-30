@@ -1,4 +1,5 @@
 #include "menulines.h"
+#include "kbdtext.h"
 
 #include <robco/klibc.h>
 
@@ -37,12 +38,13 @@ const char *mfb_line_help(void)
 }
 
 void mfb_line_status(char *buf, size_t size, int counting, int stopped, unsigned left,
-                     const char *name)
+                     const char *name, int kbd)
 {
     if (counting) {
+        /* No key word in the fixed text: the name goes in as it is. */
         k_snprintf(buf, size, "Booting %s in %u s. Press any key to stop.", name, left);
     } else if (stopped) {
-        k_snprintf(buf, size, "Countdown stopped. Press ENTER to boot.");
+        mfb_key_hint(buf, size, "Countdown stopped. Press ENTER to boot.", kbd);
     } else if (size > 0) {
         buf[0] = '\0';
     }

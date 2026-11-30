@@ -159,6 +159,21 @@ void mt_line_item(char *out, size_t size, unsigned tool, int selected, int resul
 /* The status line after a tool: "Check card: OK. text". */
 void mt_line_status(char *out, size_t size, unsigned tool, int result, const char *text);
 
+/*
+ * The question of the clock tool: "Write <when> to the clock chip? ENTER
+ * or Y: yes. Other keys: no." With `kbd` not 0 the fixed text names the
+ * keys of the keyboard, see mfb_key_hint(). `when` stays as it is.
+ */
+void mt_line_clock_ask(char *out, size_t size, const char *when, int kbd);
+
+/*
+ * The foot row of the file pager: "Lines 1-20 of 300.   UP/DOWN: page
+ * ESC or ENTER: close", or "No lines.   ESC or ENTER: close" when `lines`
+ * is 0. `kbd` as for mt_line_clock_ask().
+ */
+void mt_line_view_foot(char *out, size_t size, unsigned first, unsigned last, unsigned lines,
+                       int kbd);
+
 /* The status line while a tool runs: "Check card: running. ESC stops or cancels it." */
 void mt_line_running(char *out, size_t size, unsigned tool);
 

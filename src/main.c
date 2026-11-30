@@ -490,12 +490,11 @@ static void draw_entry(unsigned i, int to_uart)
 static void draw_status(int to_uart)
 {
     char line[MFB_LINE_MAX];
-    char hint[MFB_LINE_MAX];
 
     mfb_line_status(line, sizeof(line), menu.counting, menu.stopped,
-                    mfb_menu_left(&menu, timer_now_ms()), mfb_cfg.entry[mfb_cfg.def].name);
-    mfb_key_hint(hint, sizeof(hint), line, mfb.kbd);
-    put_row(after_row(MFB_ROW_STATUS_AFTER), hint, CONSOLE_ATTR_NORMAL, to_uart);
+                    mfb_menu_left(&menu, timer_now_ms()), mfb_cfg.entry[mfb_cfg.def].name,
+                    mfb.kbd);
+    put_row(after_row(MFB_ROW_STATUS_AFTER), line, CONSOLE_ATTR_NORMAL, to_uart);
 }
 
 /*

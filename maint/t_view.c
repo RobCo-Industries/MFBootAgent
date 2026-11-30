@@ -211,7 +211,6 @@ static int read_head(const char *path)
 static void draw_page(const char *full, uint32_t size, unsigned first)
 {
     char line[MT_LINE_MAX];
-    char hint[MT_LINE_MAX];
     char tail[MT_LINE_MAX];
     char path[MT_LINE_MAX];
     size_t n;
@@ -242,16 +241,9 @@ static void draw_page(const char *full, uint32_t size, unsigned first)
             mt_work_line(1 + i, line, 0);
         }
     }
-    if (view.lines == 0) {
-        k_snprintf(line, sizeof(line), "No lines.   ESC or ENTER: close");
-    } else {
-        unsigned last = first + PAGE < view.lines ? first + PAGE : view.lines;
-
-        k_snprintf(line, sizeof(line), "Lines %u-%u of %u.   UP/DOWN: page   ESC or ENTER: close",
-                   first + 1, last, view.lines);
-    }
-    mfb_key_hint(hint, sizeof(hint), line, mt.kbd);
-    mt_work_line(ROW_FOOT, hint, 0);
+    mt_line_view_foot(line, sizeof(line), first + 1,
+                      first + PAGE < view.lines ? first + PAGE : view.lines, view.lines, mt.kbd);
+    mt_work_line(ROW_FOOT, line, 0);
     mt_mark("view_page first=%u last=%u lines=%u", view.lines == 0 ? 0 : first + 1,
             first + PAGE < view.lines ? first + PAGE : view.lines, view.lines);
 }

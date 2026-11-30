@@ -49,7 +49,6 @@ void mt_tool_clock(mt_run_t *r)
     char want_text[DT_ISO_SIZE];
     char got_text[DT_ISO_SIZE];
     char line[MT_LINE_MAX];
-    char hint[MT_LINE_MAX];
     int rc;
     int ap;
 
@@ -122,10 +121,8 @@ void mt_tool_clock(mt_run_t *r)
         }
     }
     (void)dt_format_iso(&want, want_text, sizeof(want_text));
-    k_snprintf(line, sizeof(line), "Write %s to the clock chip? ENTER or Y: yes. Other keys: no.",
-               want_text);
-    mfb_key_hint(hint, sizeof(hint), line, mt.kbd);
-    mt_work_line(6, hint, 1);
+    mt_line_clock_ask(line, sizeof(line), want_text, mt.kbd);
+    mt_work_line(6, line, 1);
     mt_mark("ask what=set_clock value=%s", want_text);
     if (mt_ask() != MT_ANS_YES) {
         r->result = MT_REFUSED;

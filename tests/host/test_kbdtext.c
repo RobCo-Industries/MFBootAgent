@@ -31,7 +31,7 @@ static const char *row_text(unsigned i, char *buf, size_t size)
 {
     switch (i) {
     case 0: return mfb_line_help();
-    case 1: mfb_line_status(buf, size, 0, 1, 0, "UOS"); return buf;
+    case 1: mfb_line_status(buf, size, 0, 1, 0, "UOS", 0); return buf;
     case 2: return mfb_ms_help();
     case 3: return mt_line_help();
     case 4: return clock_keys;
@@ -117,4 +117,48 @@ TEST(hint_takes_whole_words_only)
     CHECK_STR(out, "ENT");
     mfb_key_hint(out, 1, "ENTER", 1);
     CHECK_STR(out, "");
+}
+
+/* Data in a row keeps its words: only the fixed text names the keyboard's keys. */
+TEST(status_keeps_the_entry_name)
+{
+    char b[MFB_LINE_MAX];
+    int kbd;
+
+    for (kbd = 0; kbd <= 1; kbd++) {
+        mfb_line_status(b, sizeof(b), 1, 0, 3, "ENTER", kbd);
+        CHECK_STR(b, "Booting ENTER in 3 s. Press any key to stop.");
+        mfb_line_status(b, sizeof(b), 1, 0, 3, "ENTER2", kbd);
+        CHECK_STR(b, "Booting ENTER2 in 3 s. Press any key to stop.");
+        mfb_line_status(b, sizeof(b), 1, 0, 3, "UP/DOWN", kbd);
+        CHECK_STR(b, "Booting UP/DOWN in 3 s. Press any key to stop.");
+    }
+    mfb_line_status(b, sizeof(b), 0, 1, 0, "ENTER", 1);
+    CHECK_STR(b, "Countdown stopped. Press RETURN to boot.");
+    mfb_line_status(b, sizeof(b), 0, 1, 0, "ENTER", 0);
+    CHECK_STR(b, "Countdown stopped. Press ENTER to boot.");
+}
+
+TEST(clock_ask_keeps_the_time_text)
+{
+    char b[MT_LINE_MAX];
+
+    mt_line_clock_ask(b, sizeof(b), "ENTER", 1);
+    CHECK_STR(b, "Write ENTER to the clock chip? RETURN or Y: yes. Other keys: no.");
+    mt_line_clock_ask(b, sizeof(b), "LEFT/RIGHT", 1);
+    CHECK_STR(b, "Write LEFT/RIGHT to the clock chip? RETURN or Y: yes. Other keys: no.");
+    mt_line_clock_ask(b, sizeof(b), "ENTER", 0);
+    CHECK_STR(b, "Write ENTER to the clock chip? ENTER or Y: yes. Other keys: no.");
+}
+
+TEST(view_foot_rows)
+{
+    char b[MT_LINE_MAX];
+
+    mt_line_view_foot(b, sizeof(b), 1, 20, 300, 1);
+    CHECK_STR(b, "Lines 1-20 of 300.   ALT+I/K: page   ESC or RETURN: close");
+    mt_line_view_foot(b, sizeof(b), 1, 20, 300, 0);
+    CHECK_STR(b, "Lines 1-20 of 300.   UP/DOWN: page   ESC or ENTER: close");
+    mt_line_view_foot(b, sizeof(b), 0, 0, 0, 1);
+    CHECK_STR(b, "No lines.   ESC or RETURN: close");
 }
