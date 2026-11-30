@@ -13,7 +13,7 @@ Every number on this page comes from QEMU. One board has run the image once, wit
 | Link address | `0x00400000`, the OS slot |
 | Header name, version | `MAINT`, 0.1.0 |
 | Stage id, marker name | 4, `maint` |
-| Size | 103024 bytes from one build. It changes with the toolchain. |
+| Size | 109500 bytes from one build. It changes with the toolchain. |
 
 ## Who may use it
 
@@ -52,7 +52,9 @@ flowchart TD
 | `1` to `6` | Start that tool |
 | ESC, BACK or Ctrl-C | Stop or cancel a tool |
 
-Keys come from the serial console, the maintenance port and the six buttons: UP 5, DOWN 6, LEFT 17, RIGHT 22, SELECT 26, BACK 27, the pins of BOARD_SUPPORT.md in RobCo-Core. The image reads no dial. The buttons do not repeat. Before the menu, the image waits up to 1 s for the GPIO backend's stuck-line guard, as the agent does. The `input` marker gives the backend state in `buttons`, and in `pending` the events the guard queued.
+On the matrix keyboard, UP and DOWN are `ALT` with I and K, ENTER is `RETURN`, Ctrl-C is `STOP`, and `ESC` and `BACK` are BACK. See [The keyboard](USER_MANUAL.md#the-keyboard). With the keyboard found, the help row reads `ALT+I/K, 1-6: select   RETURN: start   ESC: stop or cancel`.
+
+Keys come from the serial console, the maintenance port, the matrix keyboard and the six buttons: UP 5, DOWN 6, LEFT 17, RIGHT 22, SELECT 26, BACK 27, the pins of BOARD_SUPPORT.md in RobCo-Core. The image reads no dial. The buttons do not repeat. After the maintenance port, the image starts the I2C bus and the keyboard with `input_kbd_start()`, always, with no setting, and prints `keyboard`. Named keys of the keyboard repeat after 500 ms, then every 150 ms. A held character key types one character. Before the menu, the image waits up to 1 s for the GPIO backend's stuck-line guard, as the agent does. The `input` marker gives the backend state in `buttons`, and in `pending` the events the guard queued.
 
 A button held at power-on stays held through the agent and into this image. The image's own guard then queues it as a press before the menu shows. The menu drops the button events queued before it showed, and the repeats and the release of a button held since then, with the agent's start screen rule in `src/startkeys.c`. A held SELECT runs no tool, and a held DOWN cannot walk the bar to restart or restore users. The next press after the release acts. Console and port keys always act.
 
@@ -60,7 +62,7 @@ Each menu row shows the last result of its tool and a short detail. The status r
 
 ## Questions
 
-A tool that writes says what it will write and asks first. ENTER, SELECT, `y` and `Y` are yes. Every other key is no: BACK, ESC, Ctrl-C and a wrong key. A release or a held key is no answer, so the SELECT that started the tool is never a yes.
+A tool that writes says what it will write and asks first. ENTER, SELECT, `y` and `Y` are yes, and so is `RETURN` on the keyboard. Every other key is no: BACK, ESC, Ctrl-C and a wrong key. With the keyboard found, a question names `RETURN` in place of ENTER. A release or a held key is no answer, so the SELECT that started the tool is never a yes.
 
 ## Writes
 
@@ -150,7 +152,7 @@ UOS keeps a `TERMINAL.CFG` per user. The tool lists the folders of `/UOS/HOME` i
 
 `fs_readdir()` already skips `.` and `..`. The library gives no other skip rule, but it gives each entry's attributes, so the tool also skips names that start with `.`, hidden and system entries, and the work names of `fs_write_file_atomic()`. A path longer than 255 characters is not offered, and the note counts it.
 
-The chooser shows 13 rows and scrolls. UP and DOWN move, ENTER opens, ESC cancels with `why=cancel`. A file that is offered but missing gives ABSENT. Each listing prints a `view_list` marker.
+The chooser shows 13 rows and scrolls. UP and DOWN move, ENTER opens, ESC cancels with `why=cancel`. On the keyboard they are `ALT` with I and K, `RETURN`, and `ESC` or `BACK`. A file that is offered but missing gives ABSENT. Each listing prints a `view_list` marker.
 
 The pager does not parse the file. Its rules:
 
@@ -160,11 +162,11 @@ The pager does not parse the file. Its rules:
 - An empty file shows `(empty file)` and `No lines.`
 - A missing file gives ABSENT with `why=missing`. A folder of that name fails with `why=isdir`.
 
-The page holds 14 lines. DOWN or RIGHT shows the next page, UP or LEFT the one before. ESC, BACK, Ctrl-C or ENTER closes the pager. Each page prints a `view_page` marker.
+The page holds 14 lines. DOWN or RIGHT shows the next page, UP or LEFT the one before. ESC, BACK, Ctrl-C or ENTER closes the pager. Each page prints a `view_page` marker. The rows of the viewer name the keyboard's keys when it was found. The text of the file never changes.
 
 ### Set clock
 
-The tool starts I2C1 and looks for the clock chip at `0x68` with `rtc_init()`. With no chip it says "No clock chip at 0x68." and gives ABSENT. A probe that fails otherwise, such as on an I2C timeout, gives FAILED with `why=probe`.
+The image started I2C1 at its start. The tool looks for the clock chip at `0x68` with `rtc_init()`. With no chip it says "No clock chip at 0x68." and gives ABSENT. A probe that fails otherwise, such as on an I2C timeout, gives FAILED with `why=probe`.
 
 The form starts at the chip's time, or 2000-01-01 00:00:00 when the chip's time is not valid. It has six fields: year, month, day, hour, minute and second, in UTC.
 
@@ -176,7 +178,7 @@ The form starts at the chip's time, or 2000-01-01 00:00:00 when the chip's time 
 | ENTER or SELECT | Check the time and ask |
 | ESC, BACK or Ctrl-C | Cancel, `why=cancel` |
 
-So the six buttons and a serial console both work. On the console, `20300615120000` then ENTER types a whole time.
+So the six buttons, the matrix keyboard and a serial console all work. On the keyboard the arrows are `ALT` with I, J, K and L, ENTER is `RETURN`, and `STOP` cancels. A held digit key types one digit. On the console, `20300615120000` then ENTER types a whole time.
 
 At ENTER the tool checks the time with `dt_valid()`: years 2000 to 2099, the range a two-digit chip year holds, and the days of each month, leap years included. A wrong time shows "Not a valid date and time." and a `clock_invalid` marker, and the form stays.
 
@@ -249,7 +251,9 @@ The stage name is `maint`. Each line starts with `@RC stage=maint`. The image pr
 | `boot` | `midr soc base board_rev mem entry_mode version` |
 | `handoff` | `trusted`, then `flags` when trusted |
 | `screen` | `fb console path scheme cols rows` |
-| `input` | `serial mini script gpio buttons` |
+| `i2c` | `rc`, at the start, before `keyboard` |
+| `keyboard` | `result rc attach i2c ms`, as the agent's, see [BOOT.md](BOOT.md#markers) |
+| `input` | `serial mini script gpio buttons pending` |
 | `selfcheck` | `rc size` |
 | `write_hook` | `name=guard`, test builds only |
 | `error` | `code=io what=sd rc` or `code=io what=fat rc`, when the card or the mount fails |
@@ -264,7 +268,6 @@ The stage name is `maint`. Each line starts with `@RC stage=maint`. The image pr
 | `view_list` | `files users cut home home_rc stat_errors stat_rc long`. `home` is `ok`, `missing` or `error`. |
 | `view_choose` | `sel name`. `name` is encoded. |
 | `view_page` | `first last lines` |
-| `i2c` | `rc`, at the first use of I2C |
 | `clock_form` | `now`, the chip's time, or `invalid` or `error` with `rc` |
 | `clock_invalid` | `value` |
 | `ask` | `what`, then `value` or `from to size` |

@@ -9,9 +9,10 @@ Before the host tests, `make check-pins` runs `make check-workflows`. That targe
 | File | Covers |
 |---|---|
 | `test_bootcfg.c` | `[maint]` skipped without a count. The spec's three examples verbatim, the order of results per entry header, every limit, the path and `cmdline` rules, upper-case paths, last value wins, `[boot]` twice, duplicates, more than 8 usable entries, unusable sections that take no slot, defaults, syntax errors |
-| `test_menu.c` | Every key in every state, the countdown to zero, a key stopping it, `timeout = 0`, digits past the entries, the wrap of `timer_now_ms()` |
+| `test_menu.c` | Every key in every state, the countdown to zero, a key stopping it, `timeout = 0`, digits past the entries, the wrap of `timer_now_ms()`. BACK from the matrix keyboard opens nothing, and `m` from it opens the maintenance screen. |
+| `test_kbdtext.c` | The result word of the `keyboard` marker for each start and attach result. The eleven hint rows that name keys: each unchanged without the keyboard, each against its keyboard form, every form within its screen. Only whole words change, and a cut row stays a valid string. |
 | `test_diag_menu.c` | The diagnostics menu and the live view exit rule. A lost key moves no bar, and a lost BACK ends its hold and counts as no press. The port request rule of `src/portreq.c` for `diag`: live in its turn, stale once dropped, and no key for the menu. |
-| `test_diag_fmt.c` | The diagnostics lines and markers, a name for every key code and event type, the switch row and the lost key row, every row text within 26 columns, the progress rate and its end line, and the timer, RNG, video and expander verdicts |
+| `test_diag_fmt.c` | The diagnostics lines and markers, the source name `kbd` and its event row, a name for every key code and event type, the switch row and the lost key row, every row text within 26 columns, the progress rate and its end line, and the timer, RNG, video and expander verdicts |
 | `test_diag_mem.c` | The memory ranges, the patterns, and the boot info's RAM against the mailbox's |
 | `test_diag_sd.c` | The SD read plan, the image rule, the directory scan, the write guard and a blank card ID |
 | `test_menulines.c` | Every line of the screen and the 79-column limit |
@@ -51,6 +52,7 @@ How the stage starts:
 | `test_env_hygiene.py` | No test copies the host environment |
 | `test_maint.py` | The maintenance screen opened by `M`, BACK, the port and `boot_flags` bit 1 from `tests/chain1maint`. Each action, verify with good and bad entries and with the card ejected, the countdown not restarting, `maint` and `key select` in one write in both orders, bit 1 in the next stage's boot info, the input back ends, the screen and verify goldens. |
 | `test_maint_req.py` | `/ROBCO/MAINT.REQ` on cards made by `card()`: no file, a line, an empty file, binary content, 64 and 63 bytes, a folder of that name, a request with BACK held through the GPIO guard, a delete that fails, two boots in a row with the file gone from the card image after the first, a request then UOS with bits 1 and 3 read by the test OS, a request with bit 1 received from `tests/chain1maint`, bit 1 received with BACK held, through `after()` with qtest, `MAINT` from the menu with bit 1 set and bit 3 clear, the screen starting `/ROBCO/MAINT.SYS` with `choose index=-1`, with no `MAINT` entry and with no `BOOT.CFG`, and a missing `MAINT.SYS`. The test OS sealed with subtype 2 stands in for `MAINT.SYS`, because these tests read the flags from the image they boot and the test OS prints them. |
+| `test_keyboard.py` | The matrix keyboard in the agent, `MAINT.SYS` and `DIAG.SYS`, through `kbd` lines on the port. Each image finds no chip, prints one `keyboard` marker and goes on. The agent: a digit, `ALT` with I and K, `RETURN`, a held arrow that repeats, the space bar and the modifiers in the countdown, `ESC` and `BACK` that open nothing, the maintenance screen. `MAINT.SYS`: a digit starts a tool, `Y` and the space bar answer a question, a held digit types once in the clock form. `DIAG.SYS`: the menu, and the input view with the source `kbd`, no event for `SHIFT`, one for a held character and repeats for a held arrow. |
 | `test_buttons.py` | GPIO buttons on the boot menu, BACK and DOWN and SELECT held at start, the all-lines-low guard, two buttons in the `DIAG.SYS` input view. See [GPIO buttons](#gpio-buttons). |
 | `test_card_writes.py` | No QEMU: the agent links no writing call of the file system API but `fs_unlink()`, calls it once with the request's path, and opens every file with `FS_READ` |
 | `test_port_replies.py` | `state()` and `batch()` against a fake port, no QEMU: a reply left unread by a raw write is reported |
@@ -217,11 +219,24 @@ What it did not show:
 - Any sound. Nobody listened to the audio test.
 - Any other monitor.
 
+## The matrix keyboard
+
+QEMU has no model of the TCA8418, so in every target test the start finds no chip: `keyboard result=absent rc=-8 attach=-41`. `test_keyboard.py` sends each key as a `kbd` line on the port. The line goes through the library's real layout and keymap, but not through the chip. A held key is a `wait` line between the press and the release, in one write.
+
+What no test shows:
+
+- The keyboard form of a hint row on a screen. The start is never `active` in QEMU, so every screen shows the rows as before. `test_kbdtext.c` covers the forms on the host.
+- The word `keyboard` in `live` of the agent's `input` marker.
+- A key from the chip, its FIFO, its guard, and a key held across a handoff.
+- That the agent types one character for a held character key. No screen of the agent shows a second one. `src/`, `maint/` and `diag/` never pass `KBD_REPEAT_CHARS`.
+
+Nothing of the keyboard ran on hardware.
+
 ## Hardware checklist
 
 The checklist for the whole terminal chain lives in UOS: see its [hardware checklist](https://github.com/RobCo-Industries/UOS/blob/master/docs/TESTING.md#hardware-checklist). It lists what you need and how to wire the serial line. Make the card with UOS's `make bootdir`, see [A real card](https://github.com/RobCo-Industries/UOS/blob/master/docs/BUILD.md#a-real-card). It takes `MFBOOT.SYS`, `MAINT.SYS` and `DIAG.SYS` from this repository.
 
-All three rows have a result from a board, a Raspberry Pi Zero W, in two runs. On 2026-11-27 the board had a serial adapter and no screen. The Boot agent row's markers came in two boots, and in four boots of four the agent mounted the real card and read `BOOT.CFG` with three entries. On 2026-11-28 the board had a monitor and ran this stage at `d32fb54`. A person saw the menu on the screen, run all of the diagnostics image ended with no failure, and the maintenance image ran five of its six tools. No maintenance request has run on a board, so the Maintenance row is in part. The full results live in UOS, under its [results](https://github.com/RobCo-Industries/UOS/blob/master/docs/TESTING.md#results). Its [rows](https://github.com/RobCo-Industries/UOS/blob/master/docs/TESTING.md#rows) say what each result word means. Record new results there.
+The first three rows have a result from a board, a Raspberry Pi Zero W, in two runs. The three keyboard rows are open: no keyboard has run on a board. On 2026-11-27 the board had a serial adapter and no screen. The Boot agent row's markers came in two boots, and in four boots of four the agent mounted the real card and read `BOOT.CFG` with three entries. On 2026-11-28 the board had a monitor and ran this stage at `d32fb54`. A person saw the menu on the screen, run all of the diagnostics image ended with no failure, and the maintenance image ran five of its six tools. No maintenance request has run on a board, so the Maintenance row is in part. The full results live in UOS, under its [results](https://github.com/RobCo-Industries/UOS/blob/master/docs/TESTING.md#results). Its [rows](https://github.com/RobCo-Industries/UOS/blob/master/docs/TESTING.md#rows) say what each result word means. Record new results there.
 
 The rows of this stage:
 
@@ -230,6 +245,9 @@ The rows of this stage:
 | Boot agent | Wait | `@RC stage=bootagent ev=entries`, `ev=countdown state=start`, `ev=choose name=UOS via=timeout`, `ev=jump` | Markers seen, 2026-11-27, at `f7fcc2e`, in two boots. Ran with a screen, 2026-11-28, at `d32fb54`: a person saw the menu with its three entries, and the highlight where the serial line put it. Not checked: the countdown on a screen. |
 | Maintenance | After a request from UOS, pick Start the maintenance image, the fourth action of the maintenance screen | `@RC stage=bootagent ev=maint_open why=request`, `ev=choose name=MAINT`, `@RC stage=maint ev=ready` | In part, 2026-11-28, at `d32fb54`. The maintenance image ran, and a person drove check card, check images, view file, set clock and restart. Not checked: a request from UOS, the agent's maintenance screen, restore users. Check card showed one fault: see [On a board](#on-a-board). |
 | Diagnostics | Press a key in the countdown, move to `DIAG`, press Enter. In the image, press `A` to run all | `@RC stage=diag ev=ready`, then `ev=diag_done` | Ran with a screen, 2026-11-28, at `d32fb54`. Run all ended with `ev=diag_done ok=6 fail=0 absent=2 skipped=1`, and a person judged the eight video patterns good. |
+| Keyboard, countdown | With the keyboard on the bus, press the space bar in the countdown | `ev=keyboard result=active`, then `ev=countdown state=stopped`. The help row names `ALT+I/K` and `RETURN`. | Open. Nothing ran. |
+| Keyboard, menu | Press a digit, then `RETURN` | `ev=select`, then `ev=choose` with `via=key` | Open. Nothing ran. |
+| Keyboard, handoff | Hold `RETURN` from the menu into the image it starts | The image prints its own `ev=keyboard result=active` and starts no tool | Open. Nothing ran. |
 
 `ev=diag_done` comes only after run all. The image starts no test by itself.
 

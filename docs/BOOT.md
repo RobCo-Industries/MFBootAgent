@@ -13,7 +13,7 @@ Every marker line has the form `@RC stage=bootagent ev=<event> ...` on the PL011
 3. The trust rule runs in `robco_start()`. `handoff trusted=0|1` gives the result.
 4. Cold, the stage copies the firmware's ATAGS or DTB to `0x00101000`, as a first stage does.
 5. The screen. See [Screen](#screen). `screen` reports the path it took.
-6. The tick, the GPIO buttons, the console input and the maintenance port start. The stage waits up to 300 ms for the buttons' stuck-line guard. The wait takes no event: the presses the guard reports for held buttons stay queued for the menu. `input` reports each back end and the live ones.
+6. The tick, the GPIO buttons, the console input and the maintenance port start. Then the stage starts the I2C bus at 100 kHz and the [matrix keyboard](#matrix-keyboard), and `keyboard` reports the result. The stage waits up to 300 ms for the buttons' stuck-line guard. The wait takes no event: the presses the guard reports for held buttons stay queued for the menu. `input` reports each back end and the live ones.
 7. `selfcheck` prints the result of step 1. A failed self check is information only: the boot goes on.
 
 ### Screen
@@ -73,12 +73,18 @@ The menu shows below the text already on the screen, with a blank row between. W
 |---|---|
 | UP, DOWN | Move the selection. It stops at the first and last entry. |
 | 1 to 8 | Select that entry, if it exists |
-| ENTER | Boot the selection |
+| ENTER, or RETURN on the keyboard | Boot the selection |
 | R | Reboot through the watchdog |
 | M, or BACK from the buttons or the port | Open the [maintenance screen](#maintenance-screen) |
-| Any key | Stops the countdown |
+| Any key that sends an event | Stops the countdown |
 
-Keys come from the PL011, as ANSI sequences, from the GPIO buttons and from the maintenance port's `key` and `char` commands. `src/keymap.c` maps every event to one key. Only UP and DOWN repeat while held. LEFT and RIGHT do nothing. ESC on the PL011 is BACK from the serial source, and in the menu it only stops the countdown.
+Keys come from the PL011, as ANSI sequences, from the GPIO buttons, from the matrix keyboard and from the maintenance port's `key`, `char` and `kbd` commands. `src/keymap.c` maps every event to one key. Only UP and DOWN repeat while held. LEFT and RIGHT do nothing. ESC on the PL011 is BACK from the serial source, and in the menu it only stops the countdown. ESC and BACK on the keyboard do the same.
+
+### Matrix keyboard
+
+The stage calls `i2c_init(100000)`, then `input_kbd_start()` with the library's `kbd_terminal` layout, after the maintenance port starts. It always looks for the TCA8418 at `0x34`. `BOOT.CFG` has no key for it. A chip that does not answer costs one transfer and changes nothing. Named keys repeat after 500 ms, then every 150 ms. A held character key types one character. The arrows are `ALT` with I, J, K and L, and `RETURN` is SELECT. The library drops every chip event of the first 100 ms after the attach, so a key held across the handoff types nothing.
+
+When the start returns 0, the help row and the status row name the keyboard's keys: `ALT+I/K` for UP/DOWN and `RETURN` for ENTER. `src/kbdtext.c` writes that form. Without the keyboard every row is as before. QEMU has no model of the chip, so the tests see the start as `absent` and send keys with `kbd` lines. Nothing of the keyboard ran on hardware.
 
 ### GPIO buttons
 
@@ -90,7 +96,7 @@ It opens on `M`, on BACK from the buttons or the port, on the port's `maint` com
 
 The port's `maint` goes through the input queue behind the keys sent before it, so the menu takes them in the order the port got them. `maint` then `key select` opens the screen, and SELECT acts inside it. `key select` then `maint` boots: the stage drops the request with `maint_drop why=boot` before the load, and a failed load does not open the screen later. When a key opens the screen before the request comes up, the stage drops the request with `maint_drop why=open`. A full queue answers `err busy`.
 
-The screen takes 18 rows below the text on screen, scrolling like the menu, and writes each of its rows in full. Rows: title, six actions, the keys, then ten output rows. UP and DOWN move the bar, ENTER or SELECT runs the action, ESC, Q or BACK closes it.
+The screen takes 18 rows below the text on screen, scrolling like the menu, and writes each of its rows in full. Rows: title, six actions, the keys, then ten output rows. UP and DOWN move the bar, ENTER or SELECT runs the action, ESC, Q or BACK closes it. With the keyboard active the keys row reads `ALT+I/K: move   RETURN: run   ESC or Q: back to the boot menu`.
 
 | Action | Does |
 |---|---|
@@ -162,7 +168,8 @@ In the order they print.
 | `boot` | `midr soc base board_rev mem entry_mode version` | First line |
 | `handoff` | `trusted` | Result of the trust rule |
 | `screen` | `fb console kept unknown scheme path adopt_fb adopt_console grid` | `kept=1` when both adopt calls succeeded. `unknown` is the number of adopted cells the console does not know, 0 on the `init` path. `path` is `adopt` or `init`. `adopt_fb` and `adopt_console` are the return codes of the adopt calls, or `none` when a call did not run. `grid` checks the adopted grid against the menu's minimum: `ok`, `cols` for too few columns, `rows` for too few rows, or `none` when `console_adopt()` did not succeed. |
-| `input` | `serial mini script gpio buttons repeat live` | Return codes of the input back ends and of `input_set_repeat()`. `buttons` is the GPIO status name, such as `active` or `disabled_stuck`. `live` lists the back ends that deliver events, such as `serial,script`. |
+| `keyboard` | `result rc attach i2c ms` | The [matrix keyboard](#matrix-keyboard) start. `result` is `active`, `absent` when nothing answered at `0x34`, or `error`. `rc` is what `input_kbd_start()` returned, `attach` the last attach result, `i2c` what `i2c_init()` returned, and `ms` the time of the two calls. In QEMU: `result=absent rc=-8 attach=-41 i2c=0`. |
+| `input` | `serial mini script gpio buttons repeat live` | Return codes of the input back ends and of `input_set_repeat()`. `buttons` is the GPIO status name, such as `active` or `disabled_stuck`. `live` lists the back ends that deliver events, such as `serial,script`, and `keyboard` when the keyboard started. |
 | `selfcheck` | `rc size` | Result of `rimg_self_check()` |
 | `mount` | `lba blocks` | The boot volume mounted |
 | `maint_req` | `result rc` | The [maintenance request](#maintenance-request) check: `none`, `found` or `clear_failed`, and the delete's code |
@@ -284,7 +291,7 @@ An entry header is `entry`, one or more spaces or tabs, then the name. The stage
 
 | Gap | Choice |
 |---|---|
-| Markers for this stage besides `boot`, `handoff`, `ready`, `load`, `error`, `jump` | `screen`, `input`, `selfcheck`, `mount`, `config`, `entries`, `countdown`, `select`, `choose`, `bootinfo`, `idle`, `reboot`, in the format of the spec |
+| Markers for this stage besides `boot`, `handoff`, `ready`, `load`, `error`, `jump`, `keyboard` | `screen`, `input`, `selfcheck`, `mount`, `config`, `entries`, `countdown`, `select`, `choose`, `bootinfo`, `idle`, `reboot`, in the format of the spec |
 | `config` counters | The spec's keys, plus `nopath` |
 | `screen` keys | The spec's keys, plus `path`, `adopt_fb`, `adopt_console` and `grid` |
 | Timeout rule | Seconds 0 to 99, digits only, no key means wait |
@@ -298,6 +305,7 @@ An entry header is `entry`, one or more spaces or tabs, then the name. The stage
 | `MAINT` entry name | Matched in any case, as `BOOT.CFG` compares entry names |
 | Markers of the maintenance screen | `maint_open`, `maint_drop`, `maint_action`, `verify_entry`, `verify_done`, `maint_close`, and `source=screen` for `reboot` |
 | `input` keys | The spec's keys, plus `gpio buttons repeat live` |
-| Which BACK opens the screen | BACK from the buttons or the port. ESC on the PL011 only stops the countdown, so ESC can close the screen without opening it again. |
+| `keyboard` keys | The spec's `result rc attach`, plus `i2c` and `ms` |
+| Which BACK opens the screen | BACK from the buttons or the port. ESC on the PL011, and ESC or BACK on the matrix keyboard, only stop the countdown, so they can close the screen without opening it again. |
 | `maint` on the port outside the menu | Refused with `err not in the menu`, or `err already open` while the screen shows or a request waits. Queued behind earlier keys, see [Maintenance screen](#maintenance-screen). |
 | The screen after a handoff | Adopted, see [Screen](#screen) |
