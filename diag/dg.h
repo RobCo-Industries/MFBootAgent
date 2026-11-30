@@ -41,6 +41,7 @@ typedef struct {
     int trusted;        /* the boot info passed the trust rule */
     int test;           /* the running test, or -1 */
     int i2c_rc;         /* i2c_init() result, 1 before the first call */
+    int kbd;            /* the matrix keyboard started: the hint rows name its keys */
     uint32_t mem_base;  /* ARM RAM from the boot info or the mailbox */
     uint32_t mem_size;
     uint32_t mb_base;   /* ARM RAM from the mailbox, 0 when it did not answer */

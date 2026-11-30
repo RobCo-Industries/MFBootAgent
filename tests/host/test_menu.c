@@ -200,6 +200,25 @@ TEST(maintenance_keys)
     CHECK_EQ(m.counting, 1);
 }
 
+TEST(back_from_the_keyboard_opens_nothing)
+{
+    input_event_t ev = key(INPUT_KEY_BACK, INPUT_PRESS);
+
+    /* BACK and ESC of the keyboard only stop the countdown, as ESC on the console. */
+    mfb_menu_init(&m, 3, 1, 5, 0);
+    ev.source = INPUT_SRC_KEYBOARD;
+    CHECK_EQ(mfb_menu_event(&m, &ev), MFB_ACT_NONE);
+    CHECK_EQ(m.counting, 0);
+    CHECK_EQ(m.stopped, 1);
+    CHECK_EQ(m.sel, 1);
+    /* M of the keyboard opens the screen. */
+    ev = chr('m');
+    ev.source = INPUT_SRC_KEYBOARD;
+    m.why = MFB_WHY_BUTTON;
+    CHECK_EQ(mfb_menu_event(&m, &ev), MFB_ACT_MAINT);
+    CHECK_EQ(m.why, MFB_WHY_KEY);
+}
+
 TEST(countdown_to_zero)
 {
     unsigned t;

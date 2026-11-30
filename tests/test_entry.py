@@ -8,7 +8,8 @@ from mfboot import IDLE, TIMEOUT, alone, events, one, order
 def test_alone_without_card(board, mfboot_image):
     with alone(mfboot_image, board) as vm:
         vm.wait_for(IDLE, timeout=TIMEOUT)
-        assert order(vm)[:5] == ["boot", "handoff", "screen", "input", "selfcheck"], vm.serial
+        assert order(vm)[:6] == ["boot", "handoff", "screen", "keyboard", "input", "selfcheck"], \
+            vm.serial
         boot = one(vm, "boot")
         # Alone, the stage starts in the mode the firmware stub uses on this board.
         assert boot["entry_mode"] == BOARDS[board].auto_mode

@@ -46,6 +46,7 @@ typedef struct {
     int32_t maint_req;  /* the port's request waiting in the queue, or 0 */
     int32_t maint_seq;  /* the last request number given */
     int user_maint;     /* the user opened the maintenance screen during this boot */
+    int kbd;            /* the matrix keyboard started: the hint rows name its keys */
     int req;            /* MFB_REQ_*: the maintenance request found this boot */
     int req_rc;         /* the failed delete's code, or 0 */
     char req_line[MFB_REQ_LINE_MAX + 1];  /* the request line, empty for none */

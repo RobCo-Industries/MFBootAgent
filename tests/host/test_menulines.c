@@ -63,13 +63,13 @@ TEST(status_lines)
 {
     char b[MFB_LINE_MAX];
 
-    mfb_line_status(b, sizeof(b), 1, 0, 3, "UOS");
+    mfb_line_status(b, sizeof(b), 1, 0, 3, "UOS", 0);
     CHECK_STR(b, "Booting UOS in 3 s. Press any key to stop.");
-    mfb_line_status(b, sizeof(b), 1, 0, 99, "ABCDEFGHIJKLMNO");
+    mfb_line_status(b, sizeof(b), 1, 0, 99, "ABCDEFGHIJKLMNO", 0);
     CHECK_STR(b, "Booting ABCDEFGHIJKLMNO in 99 s. Press any key to stop.");
-    mfb_line_status(b, sizeof(b), 0, 1, 0, "UOS");
+    mfb_line_status(b, sizeof(b), 0, 1, 0, "UOS", 0);
     CHECK_STR(b, "Countdown stopped. Press ENTER to boot.");
-    mfb_line_status(b, sizeof(b), 0, 0, 0, "UOS");
+    mfb_line_status(b, sizeof(b), 0, 0, 0, "UOS", 0);
     CHECK_STR(b, "");
 }
 

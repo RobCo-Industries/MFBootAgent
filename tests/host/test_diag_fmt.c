@@ -245,6 +245,13 @@ TEST(input_lines)
     dg_line_event(buf, sizeof(buf), &ev);
     CHECK_STR(buf, "gpiox   key   light     lost");
     CHECK_STR(dg_source_name(INPUT_SRC_GPIOX), "gpiox");
+    CHECK_STR(dg_source_name(INPUT_SRC_KEYBOARD), "kbd");
+    ev.type = INPUT_EV_CHAR;
+    ev.source = INPUT_SRC_KEYBOARD;
+    ev.code = 'a';
+    ev.value = 0;
+    dg_line_event(buf, sizeof(buf), &ev);
+    CHECK_STR(buf, "kbd     char  0x61 'a'");
     CHECK_STR(dg_source_name(9), "other");
     CHECK_STR(dg_type_name(INPUT_EV_KEY), "key");
     CHECK_STR(dg_type_name(INPUT_EV_CHAR), "char");

@@ -12,6 +12,7 @@
 #include <robco/klibc.h>
 
 #include "mt.h"
+#include "../src/kbdtext.h"
 #include "../diag/dg_fmt.h"
 #include "mt_home.h"
 #include "mt_view.h"
@@ -114,12 +115,15 @@ _Static_assert(MT_MARK_SIZE >= DG_STR_LEN("view_choose sel=") + DG_UINT_CHARS + 
 static void draw_choice(unsigned sel, unsigned top)
 {
     char line[MT_LINE_MAX];
+    char hint[MT_LINE_MAX];
     char name[NAME_COLS + 1];
     char path[PATH_COLS + 1];
     char v[DG_MVAL_SIZE];
     unsigned i;
 
-    mt_work_line(0, "Choose a file. UP/DOWN: move   ENTER: view   ESC: back", 0);
+    mfb_key_hint(hint, sizeof(hint), "Choose a file. UP/DOWN: move   ENTER: view   ESC: back",
+                 mt.kbd);
+    mt_work_line(0, hint, 0);
     for (i = 0; i < LIST; i++) {
         unsigned k = top + i;
 
@@ -237,14 +241,8 @@ static void draw_page(const char *full, uint32_t size, unsigned first)
             mt_work_line(1 + i, line, 0);
         }
     }
-    if (view.lines == 0) {
-        k_snprintf(line, sizeof(line), "No lines.   ESC or ENTER: close");
-    } else {
-        unsigned last = first + PAGE < view.lines ? first + PAGE : view.lines;
-
-        k_snprintf(line, sizeof(line), "Lines %u-%u of %u.   UP/DOWN: page   ESC or ENTER: close",
-                   first + 1, last, view.lines);
-    }
+    mt_line_view_foot(line, sizeof(line), first + 1,
+                      first + PAGE < view.lines ? first + PAGE : view.lines, view.lines, mt.kbd);
     mt_work_line(ROW_FOOT, line, 0);
     mt_mark("view_page first=%u last=%u lines=%u", view.lines == 0 ? 0 : first + 1,
             first + PAGE < view.lines ? first + PAGE : view.lines, view.lines);

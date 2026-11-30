@@ -8,7 +8,8 @@ from maintimg import (MENU_ROWS, READY, TIMEOUT, alone, card, command, dump, eve
                       good_card, good_files, maint_cfg, maint_image, maint_test_image, one,
                       state, wait_count)
 
-ORDER = ["boot", "handoff", "screen", "input", "selfcheck", "mount", "config", "ready"]
+ORDER = ["boot", "handoff", "screen", "i2c", "keyboard", "input", "selfcheck", "mount", "config",
+         "ready"]
 
 
 def order(vm):

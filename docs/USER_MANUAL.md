@@ -60,15 +60,45 @@ The stage reads six buttons, each from a GPIO pin to ground. It uses the pin's o
 
 Hold UP or DOWN and the bar moves again after half a second, then every 150 ms. The other buttons do not repeat.
 
-At start the stage samples the pins for 100 ms. If every button reads pressed, it takes that as no buttons wired and stops reading them. The keyboard on the serial line still works. A button held down at power-on does not stop the others, as long as one button reads released. A button still held when the check ends counts as one press once the menu shows. Hold BACK at power-on to open the maintenance screen. Hold SELECT to boot the default entry at once. When a maintenance request or the earlier stage opens the maintenance screen at start, a button held at power-on does nothing on it. Release the button and press again to use the screen.
+At start the stage samples the pins for 100 ms. If every button reads pressed, it takes that as no buttons wired and stops reading them. The serial console and the matrix keyboard still work. A button held down at power-on does not stop the others, as long as one button reads released. A button still held when the check ends counts as one press once the menu shows. Hold BACK at power-on to open the maintenance screen. Hold SELECT to boot the default entry at once. When a maintenance request or the earlier stage opens the maintenance screen at start, a button held at power-on does nothing on it. Release the button and press again to use the screen.
 
 The QEMU tests press the buttons as clean level changes, with no bounce. A board has run this code in two runs, with wires in place of switches. UP, DOWN and SELECT worked, and the half-second repeat showed. DOWN held through power-on stopped the countdown and kept the menu up. No board with real switches has run it. See [On a board](TESTING.md#on-a-board).
 
 The diagnostics image reads the same six pins, plus a dial. See [DIAG.md](DIAG.md). The maintenance image reads the same six pins. See [MAINT.md](MAINT.md).
 
+### The keyboard
+
+The stage reads the terminal's matrix keyboard through its TCA8418 keypad scanner, at `0x34` on the I2C bus. It always looks for the chip at start. `BOOT.CFG` has no key for the keyboard. With no chip the boot goes on as before.
+
+| Screen | Keys on the keyboard |
+|---|---|
+| Boot menu | The digit keys select. `ALT` with I and K move, and repeat when held. `RETURN` boots. `M` opens the maintenance screen and `R` reboots. |
+| Countdown | Any key that sends an event stops it. The space bar stops it and does nothing else. |
+| Maintenance screen | `ALT` with I and K move. `RETURN` runs. `ESC`, `BACK` or `Q` close it. |
+| `MAINT.SYS` menu | Digits `1` to `6`, `ALT` with I and K, `RETURN` |
+| `MAINT.SYS` question | `Y` or `RETURN` for yes. Any other key that sends an event is no. |
+| `MAINT.SYS` clock form | Digits, `ALT` with I, J, K and L, `RETURN`. `ESC`, `BACK` or `STOP` cancel. |
+| `MAINT.SYS` file viewer | `ALT` with I, J, K and L. `RETURN`. `ESC` or `BACK`. |
+| Stop a tool of `MAINT.SYS` | `ESC`, `BACK` or `STOP` |
+| `DIAG.SYS` menu | Digits `1` to `9`, `A`, `R`, `ALT` with I and K, `RETURN` |
+| Stop a test of `DIAG.SYS` | `ESC` or `BACK` |
+| `DIAG.SYS` input view | Every key that sends an event shows. `ESC` twice leaves. |
+
+`SHIFT`, `CTRL`, `ALT` and `LOCK` alone send no event, and neither does `ALT` with a key other than I, J, K or L. So they do not stop the countdown. `ESC` and `BACK` stop the countdown and do not open the maintenance screen. Press `M` for it.
+
+A held arrow repeats after half a second, then every 150 ms. A held character key types one character. A key held while the stage starts types nothing.
+
+When the stage finds the keyboard, the help rows name its keys: `ALT+I/K` in place of UP/DOWN, `ALT+J/L` in place of LEFT/RIGHT and `RETURN` in place of ENTER. The menu's help row then reads:
+
+```text
+ALT+I/K or 1-8: select   RETURN: boot   M: maintenance   R: reboot
+```
+
+The keyboard has not run on a board. QEMU has no model of the chip.
+
 ### The countdown
 
-With `timeout` set in `BOOT.CFG`, the status row counts down: `Booting UOS in 3 s. Press any key to stop.` At zero the default entry boots. Any key or button stops the countdown, and the row changes to `Countdown stopped. Press ENTER to boot.` The countdown never starts again during this boot, also not after the maintenance screen or a failed load. Without `timeout` the menu waits for a key. With `timeout = 0` the default boots at once.
+With `timeout` set in `BOOT.CFG`, the status row counts down: `Booting UOS in 3 s. Press any key to stop.` At zero the default entry boots. Any key that sends an event, or a button, stops the countdown, and the row changes to `Countdown stopped. Press ENTER to boot.`, or `Press RETURN to boot.` with the keyboard. The countdown never starts again during this boot, also not after the maintenance screen or a failed load. Without `timeout` the menu waits for a key. With `timeout = 0` the default boots at once.
 
 ## Starting an image
 
@@ -109,7 +139,7 @@ It then waits. Keys do nothing. Power the board off, fix the card and power it o
 
 ### Opening it
 
-- Press `M` in the menu, or the BACK button.
+- Press `M` in the menu, or the BACK button. `ESC` and `BACK` on the keyboard do not open it.
 - A test script can send `maint` on the maintenance port. This port exists in QEMU only.
 - It opens by itself, in place of the countdown, after a [maintenance request](#maintenance-request) on the card.
 - It opens by itself, in place of the countdown, when the previous stage passes on the request for maintenance mode. RETROS-BIOS does not make that request today.
@@ -127,7 +157,7 @@ MFBOOT AGENT V0.1.0 MAINTENANCE
 UP/DOWN: move   ENTER: run   ESC or Q: back to the boot menu
 ```
 
-UP and DOWN move the bar. ENTER or SELECT runs the action. ESC, `Q` or BACK goes back to the menu, which shows again below the screen. The output of an action shows in the ten rows under the keys line, and the next action replaces it.
+UP and DOWN move the bar. ENTER or SELECT runs the action. ESC, `Q` or BACK goes back to the menu, which shows again below the screen. On the keyboard, see [The keyboard](#the-keyboard). The output of an action shows in the ten rows under the keys line, and the next action replaces it.
 
 When you open the screen yourself, the stage tells the next stage about it. See [What the next stage learns](#what-the-next-stage-learns).
 

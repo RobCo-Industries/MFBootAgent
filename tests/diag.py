@@ -187,7 +187,7 @@ import pytest  # noqa: E402
 import mfboot  # noqa: E402
 # The image's port shares the agent's state and dump protocol: state()
 # waits for pending=0, batch() sends raw lines and reads every reply.
-from mfboot import batch, dump, state  # noqa: E402,F401
+from mfboot import KBD, batch, dump, kbd, kbd_chord, state  # noqa: E402,F401
 
 
 @pytest.fixture(scope="session")

@@ -71,7 +71,7 @@ int mfb_menu_event(mfb_menu_t *m, const input_event_t *ev)
         m->why = MFB_WHY_KEY;
         return MFB_ACT_MAINT;
     case MFB_K_BACK:
-        if (ev->source == INPUT_SRC_SERIAL) {
+        if (ev->source == INPUT_SRC_SERIAL || ev->source == INPUT_SRC_KEYBOARD) {
             return MFB_ACT_NONE;
         }
         m->why = MFB_WHY_BUTTON;

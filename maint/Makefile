@@ -7,7 +7,7 @@ IMAGE      := maint
 LINK_ADDR  := 0x00400000
 # Shared with the boot agent: the port request rule and the start key rule. Shared with the
 # diagnostics image: the image check, the write guard and the progress rate.
-SRCS       := $(sort $(wildcard *.c)) ../src/portreq.c ../src/startkeys.c \
+SRCS       := $(sort $(wildcard *.c)) ../src/portreq.c ../src/startkeys.c ../src/kbdtext.c \
               ../diag/dg_sd.c ../diag/dg_sdimg.c ../diag/dg_fmt.c
 CONFIG_H   := robco_config.h
 

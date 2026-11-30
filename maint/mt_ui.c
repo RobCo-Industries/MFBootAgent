@@ -6,6 +6,7 @@
 #include <robco/klibc.h>
 
 #include "mt_ui.h"
+#include "../src/kbdtext.h"
 
 static const char *const names[MT_TOOLS] = {
     "check_card", "check_images", "view_file", "set_clock", "restore_users", "restart",
@@ -264,4 +265,25 @@ void mt_line_tool(char *out, size_t size, unsigned tool, int result, const char 
     k_snprintf(out, size, "tool name=%s result=%s%s%s", tool < MT_TOOLS ? names[tool] : "none",
                mt_result_name(result), keys != NULL && keys[0] != '\0' ? " " : "",
                keys != NULL ? keys : "");
+}
+
+void mt_line_clock_ask(char *out, size_t size, const char *when, int kbd)
+{
+    char tail[MT_LINE_MAX];
+
+    mfb_key_hint(tail, sizeof(tail), " to the clock chip? ENTER or Y: yes. Other keys: no.", kbd);
+    k_snprintf(out, size, "Write %s%s", when, tail);
+}
+
+void mt_line_view_foot(char *out, size_t size, unsigned first, unsigned last, unsigned lines,
+                       int kbd)
+{
+    char tail[MT_LINE_MAX];
+
+    if (lines == 0) {
+        mfb_key_hint(out, size, "No lines.   ESC or ENTER: close", kbd);
+        return;
+    }
+    mfb_key_hint(tail, sizeof(tail), "   UP/DOWN: page   ESC or ENTER: close", kbd);
+    k_snprintf(out, size, "Lines %u-%u of %u.%s", first, last, lines, tail);
 }

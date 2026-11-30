@@ -12,7 +12,7 @@ Every number on this page comes from QEMU. One board has run the image once, and
 | Magic, subtype, ABI | `BOOT`, 3, 2.0 |
 | Link address | `0x00400000`, the OS slot |
 | Header name, version | `DIAG`, 0.1.0 |
-| Size | 115856 bytes. With BSS and stacks, `mem_size` is `0x3bd00`. These numbers come from one build and change with the toolchain. |
+| Size | 122244 bytes. With BSS and stacks, `mem_size` is `0x3bec0`. These numbers come from one build and change with the toolchain. |
 
 ## Starting it
 
@@ -37,7 +37,9 @@ The colour scheme comes from the boot info, else green.
 | `R` | Reboot through the watchdog |
 | ESC or BACK | Stop a test |
 
-Keys come from the serial console, the maintenance port and the GPIO buttons. The buttons use the pins of BOARD_SUPPORT.md in RobCo-Core: UP 5, DOWN 6, LEFT 17, RIGHT 22, SELECT 26, BACK 27, a dial on 23 and 24 with its push on 16. The GPIO backend turns itself off when every button reads pressed and both dial lines read low for its whole guard time. One dial line that reads high keeps the backend on. The agent reads the same six button pins and no dial.
+On the matrix keyboard, UP and DOWN are `ALT` with I and K, ENTER is `RETURN`, and `ESC` and `BACK` are BACK. See [The keyboard](USER_MANUAL.md#the-keyboard). With the keyboard found, the help row reads `ALT+I/K, 1-9, A, R: select   RETURN: start   ESC: stop a test`.
+
+Keys come from the serial console, the maintenance port, the matrix keyboard and the GPIO buttons. After the maintenance port, the image starts the I2C bus and the keyboard with `input_kbd_start()`, always, with no setting, and prints `keyboard`. Named keys of the keyboard repeat after 500 ms, then every 150 ms. A held character key types one character. The buttons use the pins of BOARD_SUPPORT.md in RobCo-Core: UP 5, DOWN 6, LEFT 17, RIGHT 22, SELECT 26, BACK 27, a dial on 23 and 24 with its push on 16. The GPIO backend turns itself off when every button reads pressed and both dial lines read low for its whole guard time. One dial line that reads high keeps the backend on. The agent reads the same six button pins and no dial.
 
 Each row of the menu shows the last result of its test and a short detail. The detail holds 26 characters at most, so the row fits 79 columns. The console keeps column 80 blank. The work rows and the `diag` marker give the full detail. The status row under the help line shows the last test or the run-all summary. A test writes its lines in the area under the menu.
 
@@ -139,7 +141,7 @@ OK does not mean sound came out. Nobody checked the speaker. A person must liste
 
 ### input
 
-Each event shows on the screen and as an `input_event` marker, with its source, type, code and value. The source is `gpio`, `gpiox` for a port expander, `serial` or `script`, and `other` for any other source. The marker's `type` is `key`, `char`, `dial` or `switch`, and `other` for any other type. A key row names its value `press`, `release`, `repeat` or `lost`. A lost key is one whose source was lost: no person let go. A switch row shows the switch index and its position, such as `switch 0 pos 2`. A row per GPIO button shows pressed or released. The view leaves on ESC twice within 1 s, BACK held for 1.5 s, or 20 s with no event. A single BACK stays, so the BACK button can be tried. Run all skips it: `why=interactive`. "ok" means the view opened and closed. It never fails on a key that did not come: only a person knows which key they pressed, so `events` and the event rows are for that person.
+Each event shows on the screen and as an `input_event` marker, with its source, type, code and value. The source is `gpio`, `gpiox` for a port expander, `serial`, `script` or `kbd` for the matrix keyboard, and `other` for any other source. `SHIFT`, `CTRL`, `ALT` and `LOCK` of the keyboard send no event, so the view does not show them. The marker's `type` is `key`, `char`, `dial` or `switch`, and `other` for any other type. A key row names its value `press`, `release`, `repeat` or `lost`. A lost key is one whose source was lost: no person let go. A switch row shows the switch index and its position, such as `switch 0 pos 2`. A row per GPIO button shows pressed or released. The view leaves on ESC twice within 1 s, BACK held for 1.5 s, or 20 s with no event. A single BACK stays, so the BACK button can be tried. Run all skips it: `why=interactive`. "ok" means the view opened and closed. It never fails on a key that did not come: only a person knows which key they pressed, so `events` and the event rows are for that person.
 
 ### timer
 
@@ -158,6 +160,8 @@ Reads the clock chip at `0x68`. It reports the chip type, the time and the oscil
 ### expander
 
 The two PCA9554 of the terminal controller board, at `0x20` and `0x21` on I2C1.
+
+At its start the image writes the registers of the TCA8418 keypad scanner at `0x34`, through the keyboard's attach, and nothing to another chip.
 
 STRICTLY READ-ONLY. Relays and door locks may hang on these pins. The test reads the four registers of each chip with a one-byte register pointer and a read. It never writes an output, a direction or the polarity. `gpiox_attach()` writes the polarity register when it is not 0, so the test attaches a chip only when its polarity reads 0. Then the attach writes nothing. The image does not link `gpiox_config()`, `gpiox_write()` or `gpiox_write_port()`, and a test checks this.
 
@@ -203,6 +207,8 @@ The stage name is `diag`. Each line starts with `@RC stage=diag`.
 | `handoff` | `trusted` |
 | `screen` | `fb console path scheme cols rows` |
 | `mmu` | `rc on` |
+| `i2c` | `rc`, at the start, before `keyboard` |
+| `keyboard` | `result rc attach i2c ms`, as the agent's, see [BOOT.md](BOOT.md#markers) |
 | `input` | `serial mini script gpio` |
 | `selfcheck` | `rc size` |
 | `fault_hook` | `name`, test builds only |
@@ -215,7 +221,6 @@ The stage name is `diag`. Each line starts with `@RC stage=diag`.
 | `video_pattern` | `name width height` |
 | `input_view` | `state gpio idle_ms` |
 | `input_event` | `source type code value` |
-| `i2c` | `rc`, at the first I2C test |
 | `expander` | `chip addr present`, then `in out pol cfg attached` or `rc` |
 | `expander_in` | `chip bits` |
 | `expander_err` | `chip`, at the first failed read of a chip in the live view. `chip at=attach rc` when the attach failed. |

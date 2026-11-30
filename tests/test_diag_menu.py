@@ -6,7 +6,7 @@ from diag import (MENU_ROWS, READY, TIMEOUT, alone, batch, command, diag_image, 
                   dump, events, key, one, results, run, state, wait_state)
 from mfboot import check_golden, screenshot
 
-ORDER = ["boot", "handoff", "screen", "mmu", "input", "selfcheck", "ready"]
+ORDER = ["boot", "handoff", "screen", "mmu", "i2c", "keyboard", "input", "selfcheck", "ready"]
 
 
 def test_markers_and_golden(board, diag_image, tmp_path):

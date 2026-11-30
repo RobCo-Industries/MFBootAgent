@@ -13,12 +13,14 @@
 #include <robco/klibc.h>
 
 #include "mt.h"
+#include "../src/kbdtext.h"
 #include "mt_users.h"
 
 void mt_tool_users(mt_run_t *r)
 {
     fs_stat_t st;
     char line[MT_LINE_MAX];
+    char hint[MT_LINE_MAX];
     const char *why = "";
     void *base = 0;
     size_t room = robco_heap_high(&base);
@@ -70,8 +72,9 @@ void mt_tool_users(mt_run_t *r)
         break;
     default:
         mt_work_line(0, "Copy " MT_USERS_DEF " over " MT_USERS_DAT "?", 1);
-        mt_work_line(1, "Every account goes back to the default. ENTER or Y: yes. "
-                        "Other keys: no.", 1);
+        mfb_key_hint(hint, sizeof(hint), "Every account goes back to the default. ENTER or Y: yes. "
+                     "Other keys: no.", mt.kbd);
+        mt_work_line(1, hint, 1);
         mt_mark("ask what=restore_users from=" MT_USERS_DEF " to=" MT_USERS_DAT " size=%u",
                 (unsigned)st.size);
         answer = mt_ask();

@@ -58,7 +58,8 @@ void mfb_menu_init(mfb_menu_t *m, unsigned count, unsigned def, int timeout_s, u
  * held UP or DOWN repeats. A digit 1 to 8 selects that entry when it
  * exists. ENTER (SELECT) boots the selection. R or r reboots. M or m
  * opens the maintenance screen, and so does BACK from the buttons or
- * the maintenance port. BACK from the console, the ESC key, does not.
+ * the maintenance port. BACK from the console, the ESC key, does not,
+ * and neither does BACK or ESC of the matrix keyboard.
  * LEFT, RIGHT and releases do nothing else.
  */
 int mfb_menu_event(mfb_menu_t *m, const input_event_t *ev);

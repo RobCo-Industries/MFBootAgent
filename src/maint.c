@@ -17,12 +17,15 @@
 #include <robco/console.h>
 #include <robco/gpio.h>
 #include <robco/timer.h>
+#include <robco/i2c.h>
 #include <robco/input.h>
+#include <robco/kbd.h>
 #include <robco/klibc.h>
 #include <robco/power.h>
 #include <robco/uart.h>
 #include <robco/uart_mini.h>
 
+#include "kbdtext.h"
 #include "keymap.h"
 #include "mfb.h"
 
@@ -167,7 +170,10 @@ void maint_start(void)
     int gpio;
     int repeat;
     int status;
-    char live[24];
+    int i2c;
+    int kbd;
+    uint32_t t0;
+    char live[32];
 
     input_init();
     gpio = gpio_start();
@@ -178,10 +184,19 @@ void maint_start(void)
     if (mini == 0) {
         script = input_script_start();
     }
+    /* The matrix keyboard: a chip that does not answer changes nothing. */
+    t0 = timer_now_ms();
+    i2c = i2c_init(100000);
+    kbd = input_kbd_start(&kbd_terminal, REPEAT_DELAY_MS, REPEAT_RATE_MS, 0);
+    MFB_MARK("keyboard result=%s rc=%d attach=%d i2c=%d ms=%u",
+             mfb_kbd_result(kbd, input_kbd_attach_rc()), kbd, input_kbd_attach_rc(), i2c,
+             (unsigned)(timer_now_ms() - t0));
+    mfb.kbd = kbd == 0;
     live[0] = '\0';
     add_live(live, sizeof(live), serial == 0, "serial");
     add_live(live, sizeof(live), status == INPUT_GPIO_ACTIVE, "gpio");
     add_live(live, sizeof(live), script == 0, "script");
+    add_live(live, sizeof(live), mfb.kbd, "keyboard");
     MFB_MARK("input serial=%d mini=%d script=%d gpio=%d buttons=%s repeat=%d live=%s",
              serial, mini, script, gpio, input_gpio_status_name(status), repeat,
              live[0] != '\0' ? live : "none");

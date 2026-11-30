@@ -14,7 +14,7 @@ from harness.boot import boot
 from harness.sdimage import minimal_env
 # The image's port shares the agent's state and dump protocol: state()
 # waits for pending=0, batch() sends raw lines and reads every reply.
-from mfboot import batch, dump, state  # noqa: F401
+from mfboot import KBD, batch, dump, kbd, kbd_chord, state  # noqa: F401
 
 SLOT = 0x00400000
 # ldr pc, [pc, #-4]; .word 0x00400000: a first stage that hands over nothing.

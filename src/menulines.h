@@ -88,10 +88,11 @@ const char *mfb_line_help(void);
 /*
  * The countdown line. counting: "Booting UOS in 3 s. Press any key to
  * stop." stopped: "Countdown stopped. Press ENTER to boot." Otherwise
- * an empty line.
+ * an empty line. With `kbd` not 0 the fixed text names the keys of the
+ * keyboard, see mfb_key_hint(). The entry name stays as it is.
  */
 void mfb_line_status(char *buf, size_t size, int counting, int stopped, unsigned left,
-                     const char *name);
+                     const char *name, int kbd);
 
 /* "Loading UOS from /ROBCO/UOS.SYS". Cut to size - 1. */
 void mfb_line_loading(char *buf, size_t size, const mfb_entry_t *e);
