@@ -100,6 +100,17 @@ TEST(esc_twice_leaves_and_back_then_esc_does_not)
     CHECK_EQ(release(56, 250) & DG_KBD_EV_LEAVE, 0);
 }
 
+TEST(a_repeated_esc_down_does_not_leave)
+{
+    dg_kbd_init(&k);
+    CHECK_EQ(press(56, 100) & DG_KBD_EV_LEAVE, 0);
+    CHECK_EQ(press(56, 200) & DG_KBD_EV_LEAVE, 0);
+    CHECK_EQ(release(56, 300) & DG_KBD_EV_LEAVE, 0);
+    CHECK(press(56, 400) & DG_KBD_EV_LEAVE);
+    CHECK_EQ(dg_kbd_seen(&k), 1);
+    CHECK_EQ(k.events, 4);
+}
+
 TEST(grid_lines)
 {
     unsigned row;

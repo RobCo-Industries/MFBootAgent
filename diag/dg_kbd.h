@@ -27,7 +27,7 @@ typedef struct {
 void dg_kbd_init(dg_kbd_t *k);
 
 #define DG_KBD_EV_KEY   1       /* a key with a legend */
-#define DG_KBD_EV_LEAVE 2       /* the second ESC press within DG_LIVE_DOUBLE_MS */
+#define DG_KBD_EV_LEAVE 2       /* the second ESC press from up within DG_LIVE_DOUBLE_MS */
 
 /*
  * One key position going down (1) or up (0). A position with no legend,

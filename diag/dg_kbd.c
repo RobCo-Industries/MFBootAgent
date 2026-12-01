@@ -40,8 +40,11 @@ unsigned dg_kbd_event(dg_kbd_t *k, unsigned key, int down, uint32_t now_ms)
     }
     k->events++;
     if (down) {
+        int was_up = (k->st[key] & ST_DOWN) == 0;
+
         k->st[key] |= ST_DOWN | ST_WAS;
-        if (key == k->esc) {
+        /* Only a press from up counts: a repeated down is not a second press. */
+        if (key == k->esc && was_up) {
             if (k->esc_seen && now_ms - k->esc_ms <= DG_LIVE_DOUBLE_MS) {
                 r |= DG_KBD_EV_LEAVE;
             }
