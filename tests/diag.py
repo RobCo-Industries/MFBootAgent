@@ -63,21 +63,6 @@ def elf_path(image):
     return os.path.join(base, "diag.elf")
 
 
-def slow_port(vm, seconds):
-    """Makes every later write to the maintenance port go one byte at a time, `seconds` apart."""
-    send = vm.send
-
-    def slow(text, port=0):
-        data = text.encode() if isinstance(text, str) else text
-        if port != 1:
-            return send(data, port=port)
-        for i in range(len(data)):
-            send(data[i:i + 1], port=port)
-            time.sleep(seconds)
-
-    vm.send = slow
-
-
 @contextlib.contextmanager
 def alone(image, board, sd=None, devices=(), qtest=False, gpio_high=()):
     """Boots the diagnostics image with no earlier stage: QEMU loads it in the OS slot."""
@@ -89,9 +74,7 @@ def alone(image, board, sd=None, devices=(), qtest=False, gpio_high=()):
         with boot(tramp, board, sd=sd, serial2=True, extra_args=args + list(devices),
                   elf=elf_path(image), qtest=qtest, gpio_high=gpio_high) as vm:
             vm.wait_for(READY, timeout=TIMEOUT)
-            pace = float(os.environ.get("DIAG_PORT_BYTE_MS", "0")) / 1000
-            if pace > 0:
-                slow_port(vm, pace)
+            pace_port(vm, "DIAG_PORT_BYTE_MS")
             yield vm
 
 
@@ -194,23 +177,6 @@ def wait_state(vm, phase, timeout=TIMEOUT):
         time.sleep(0.1)
 
 
-def state_of(reply):
-    """The fields of a raw `state` reply. state() waits for pending=0, this does not."""
-    assert reply.status == "ok" and len(reply.lines) == 1, reply
-    return dict(field.split("=", 1) for field in reply.lines[0].split())
-
-
-def held(vm, lines):
-    """Sends `lines` between `hold` and `go` in one write: the menu takes them as one.
-
-    Returns the state line from inside the hold. Its `pending` counts every
-    event of `lines`, so it proves the image held them all at once.
-    """
-    replies = batch(vm, ["hold"] + list(lines) + ["state", "go"])
-    assert [r.status for r in replies] == ["ok"] * len(replies), replies
-    return state_of(replies[-2])
-
-
 def key(vm, name, value=None):
     command(vm, f"key {name}" + ("" if value is None else f" {value}"))
 
@@ -222,7 +188,8 @@ import pytest  # noqa: E402
 import mfboot  # noqa: E402
 # The image's port shares the agent's state and dump protocol: state()
 # waits for pending=0, batch() sends raw lines and reads every reply.
-from mfboot import KBD, batch, dump, kbd, kbd_chord, state  # noqa: E402,F401
+from mfboot import (KBD, batch, dump, held, kbd, kbd_chord, pace_port, slow_port,  # noqa: E402,F401
+                    state, state_of)
 
 
 @pytest.fixture(scope="session")
