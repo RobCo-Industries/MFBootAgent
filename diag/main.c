@@ -293,7 +293,7 @@ typedef void (*test_fn)(dg_run_t *r);
 
 static const test_fn tests[DG_TESTS] = {
     dg_test_mem, dg_test_sd, dg_test_video, dg_test_audio, dg_test_input,
-    dg_test_timer, dg_test_rng, dg_test_rtc, dg_test_expander,
+    dg_test_timer, dg_test_rng, dg_test_rtc, dg_test_expander, dg_test_kbd,
 };
 
 /* Runs one test and reports it. Returns its result. */

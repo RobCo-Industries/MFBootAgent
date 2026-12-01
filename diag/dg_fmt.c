@@ -9,7 +9,8 @@
 #include "dg_menu.h"
 
 static const char *const titles[DG_ITEMS] = {
-    "MEM", "SD", "VIDEO", "AUDIO", "INPUT", "TIMER", "RNG", "RTC", "EXPANDER", "RUN ALL", "REBOOT",
+    "MEM", "SD", "VIDEO", "AUDIO", "INPUT", "TIMER", "RNG", "RTC", "EXPANDER",
+    "KEYBOARD", "RUN ALL", "REBOOT",
 };
 
 static const char *const what[DG_ITEMS] = {
@@ -22,6 +23,7 @@ static const char *const what[DG_ITEMS] = {
     "Random number generator",
     "Clock chip, read only",
     "I/O expanders, read only",
+    "Every key, one by one",
     "Every test without a person",
     "Restart the board",
 };
@@ -88,7 +90,7 @@ const char *dg_line_rule(void)
 
 const char *dg_line_help(void)
 {
-    return "UP/DOWN, 1-9, A, R: select   ENTER: start   ESC: stop a test";
+    return "UP/DOWN, 0-9, A, R: select   ENTER: start   ESC: stop a test";
 }
 
 const char *dg_item_title(unsigned item)
@@ -98,6 +100,9 @@ const char *dg_item_title(unsigned item)
 
 static char item_key(unsigned item)
 {
+    if (item == DG_T_KBD) {
+        return '0';
+    }
     if (item < DG_TESTS) {
         return (char)('1' + item);
     }

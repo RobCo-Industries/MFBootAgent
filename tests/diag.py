@@ -23,7 +23,7 @@ RTC = ["-device", "ds1338,bus=i2c-bus.1,address=0x68"]
 X0 = ["-device", "pca9554,bus=i2c-bus.1,address=0x20,id=gx0"]
 X1 = ["-device", "pca9554,bus=i2c-bus.1,address=0x21,id=gx1"]
 
-TESTS = ["mem", "sd", "video", "audio", "input", "timer", "rng", "rtc", "expander"]
+TESTS = ["mem", "sd", "video", "audio", "input", "timer", "rng", "rtc", "expander", "keyboard"]
 
 # The menu rows before any test, as `dump` shows them.
 MENU_ROWS = [
@@ -40,10 +40,10 @@ MENU_ROWS = [
     "  7  RNG       Random number generator",
     "  8  RTC       Clock chip, read only",
     "  9  EXPANDER  I/O expanders, read only",
+    "  0  KEYBOARD  Every key, one by one",
     "  A  RUN ALL   Every test without a person",
     "  R  REBOOT    Restart the board",
-    "",
-    "UP/DOWN, 1-9, A, R: select   ENTER: start   ESC: stop a test",
+    "UP/DOWN, 0-9, A, R: select   ENTER: start   ESC: stop a test",
     "Choose a test.",
     "========================================",
 ]

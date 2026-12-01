@@ -30,10 +30,10 @@ def test_whole_chain_diag(board, retros_image, mfboot, diag_image, test_os, need
         done = run_all(vm)
         skip_if_timer_starved(vm, [(t, FULL.get(t, "ok")) for t in TESTS])
         assert (done["ok"], done["fail"], done["absent"], done["skipped"]) == \
-            ("7", "0", "1", "1"), vm.serial
+            ("7", "0", "1", "2"), vm.serial
         state(vm)
         _, rows = dump(vm)
-        assert rows[17] == "Run all: 7 OK, 0 FAILED, 1 ABSENT, 1 SKIPPED.", rows
+        assert rows[17] == "Run all: 7 OK, 0 FAILED, 1 ABSENT, 2 SKIPPED.", rows
         sd_result = results(vm, "sd")
         assert len(sd_result) == 1 and sd_result[0]["writes"] == "0", sd_result
         assert len(re.findall(r"@RC stage=bios ev=jump", vm.serial)) == 1, vm.serial

@@ -88,7 +88,9 @@ TEST(shortcut_characters)
     CHECK_EQ(ev_char('r'), DG_ACT_REBOOT);
     CHECK_EQ(m.sel, DG_ITEM_REBOOT);
     CHECK_EQ(ev_char('R'), DG_ACT_REBOOT);
-    CHECK_EQ(ev_char('0'), DG_ACT_NONE);
+    CHECK_EQ(ev_char('0'), DG_ACT_RUN);
+    CHECK_EQ(item, DG_T_KBD);
+    CHECK_EQ(m.sel, DG_T_KBD);
     CHECK_EQ(ev_char('x'), DG_ACT_NONE);
     CHECK_EQ(dg_menu_event(NULL, NULL, NULL), DG_ACT_NONE);
     CHECK_EQ(dg_menu_event(&m, NULL, &item), DG_ACT_NONE);
@@ -108,6 +110,9 @@ TEST(test_names)
     CHECK_EQ(dg_test_find("rng"), DG_T_RNG);
     CHECK_EQ(dg_test_find("rtc"), DG_T_RTC);
     CHECK_EQ(dg_test_find("expander"), DG_T_EXPANDER);
+    CHECK_STR(dg_test_name(DG_T_KBD), "keyboard");
+    CHECK_EQ(dg_test_find("keyboard"), DG_T_KBD);
+    CHECK_EQ(DG_TESTS, 10);
     CHECK_EQ(dg_test_find("all"), DG_ITEM_ALL);
     CHECK_EQ(dg_test_find("reboot"), -1);
     CHECK_EQ(dg_test_find("MEM"), -1);
@@ -115,6 +120,7 @@ TEST(test_names)
     CHECK_EQ(dg_test_find(NULL), -1);
     CHECK(dg_test_interactive(DG_T_INPUT));
     CHECK(!dg_test_interactive(DG_T_EXPANDER));
+    CHECK(dg_test_interactive(DG_T_KBD));
     CHECK(!dg_test_interactive(DG_T_VIDEO));
 }
 

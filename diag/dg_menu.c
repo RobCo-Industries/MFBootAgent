@@ -8,6 +8,7 @@
 
 static const char *const names[DG_TESTS] = {
     "mem", "sd", "video", "audio", "input", "timer", "rng", "rtc", "expander",
+    "keyboard",
 };
 
 void dg_menu_init(dg_menu_t *m)
@@ -75,6 +76,10 @@ int dg_menu_event(dg_menu_t *m, const input_event_t *ev, unsigned *item)
             select_row(m, c - '1');
             return start(m, item);
         }
+        if (c == '0') {
+            select_row(m, DG_T_KBD);
+            return start(m, item);
+        }
         if (c == 'a' || c == 'A') {
             select_row(m, DG_ITEM_ALL);
             return start(m, item);
@@ -124,7 +129,7 @@ int dg_test_find(const char *name)
 
 int dg_test_interactive(unsigned test)
 {
-    return test == DG_T_INPUT;
+    return test == DG_T_INPUT || test == DG_T_KBD;
 }
 
 int dg_is_abort(const input_event_t *ev)

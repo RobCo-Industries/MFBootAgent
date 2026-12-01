@@ -20,6 +20,7 @@ enum {
     DG_T_RNG,
     DG_T_RTC,
     DG_T_EXPANDER,
+    DG_T_KBD,
     DG_TESTS,                   /* count of tests */
     DG_ITEM_ALL = DG_TESTS,     /* run every test that needs no person */
     DG_ITEM_REBOOT,
@@ -45,7 +46,7 @@ void dg_menu_init(dg_menu_t *m);
 /*
  * One input event. UP and DOWN move and stop at the ends. ENTER or
  * SELECT starts the selected row. A digit 1 to 9 selects that test and
- * starts it, A selects "run all" and starts it, R selects "reboot" and
+ * starts it, 0 selects the tenth test and starts it, A selects "run all" and starts it, R selects "reboot" and
  * starts it. Releases and other events do nothing. Returns DG_ACT_* and,
  * for DG_ACT_RUN, the row in *item.
  */
