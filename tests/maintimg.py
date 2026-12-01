@@ -14,7 +14,8 @@ from harness.boot import boot
 from harness.sdimage import minimal_env
 # The image's port shares the agent's state and dump protocol: state()
 # waits for pending=0, batch() sends raw lines and reads every reply.
-from mfboot import KBD, batch, dump, kbd, kbd_chord, state  # noqa: F401
+from mfboot import (KBD, batch, dump, held, kbd, kbd_chord, pace_port, slow_port,  # noqa: F401
+                    state, state_of)
 
 SLOT = 0x00400000
 # ldr pc, [pc, #-4]; .word 0x00400000: a first stage that hands over nothing.
@@ -76,6 +77,7 @@ def alone(image, board, sd=None, devices=(), wait=True, qtest=False, gpio_high=(
                   elf=elf_path(image), qtest=qtest, gpio_high=gpio_high) as vm:
             if wait:
                 vm.wait_for(READY, timeout=TIMEOUT)
+            pace_port(vm, "MAINT_PORT_BYTE_MS")
             yield vm
 
 

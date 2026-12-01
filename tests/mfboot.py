@@ -143,6 +143,28 @@ def flip(image, offset=0x200):
     return bytes(data)
 
 
+def slow_port(vm, seconds):
+    """Makes every later write to the maintenance port go one byte at a time, `seconds` apart."""
+    send = vm.send
+
+    def slow(text, port=0):
+        data = text.encode() if isinstance(text, str) else text
+        if port != 1:
+            return send(data, port=port)
+        for i in range(len(data)):
+            send(data[i:i + 1], port=port)
+            time.sleep(seconds)
+
+    vm.send = slow
+
+
+def pace_port(vm, variable):
+    """Applies the byte pace of the environment variable `variable`, in ms, when it is above 0."""
+    pace = float(os.environ.get(variable, "0")) / 1000
+    if pace > 0:
+        slow_port(vm, pace)
+
+
 @contextlib.contextmanager
 def alone(mfboot_image, board, sd=None, extra_args=None, qtest=False, gpio_high=()):
     """Boots MFBootAgent with no first stage: QEMU loads it at its link address.
@@ -159,6 +181,7 @@ def alone(mfboot_image, board, sd=None, extra_args=None, qtest=False, gpio_high=
                   extra_args=args + list(extra_args or []),
                   elf=os.path.splitext(mfboot_image)[0] + ".elf",
                   qtest=qtest, gpio_high=gpio_high) as vm:
+            pace_port(vm, "MFBOOT_PORT_BYTE_MS")
             yield vm
 
 
@@ -170,6 +193,7 @@ def after(first_image, board, sd, extra_args=None, qtest=False, gpio_high=()):
     """
     with boot(first_image, board, sd=sd, serial2=True, extra_args=extra_args,
               qtest=qtest, gpio_high=gpio_high) as vm:
+        pace_port(vm, "MFBOOT_PORT_BYTE_MS")
         yield vm
 
 
@@ -228,6 +252,23 @@ def batch(vm, commands, timeout=TIMEOUT):
             left = deadline - time.monotonic()
             assert left > 0, f"{len(replies)} of {len(commands)} replies to {commands}"
             vm._cond.wait(min(left, 0.2))
+
+
+def state_of(reply):
+    """The fields of a raw `state` reply. state() waits for pending=0, this does not."""
+    assert reply.status == "ok" and len(reply.lines) == 1, reply
+    return dict(field.split("=", 1) for field in reply.lines[0].split())
+
+
+def held(vm, lines):
+    """Sends `lines` between `hold` and `go` in one write: the menu takes them as one.
+
+    Returns the state line from inside the hold. Its `pending` counts every
+    event of `lines`, so it proves the image held them all at once.
+    """
+    replies = batch(vm, ["hold"] + list(lines) + ["state", "go"])
+    assert [r.status for r in replies] == ["ok"] * len(replies), replies
+    return state_of(replies[-2])
 
 
 def key(vm, name):

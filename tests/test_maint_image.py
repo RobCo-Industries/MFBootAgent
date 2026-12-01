@@ -1,12 +1,15 @@
 """MAINT.SYS: its start alone and from the agent's menu, its markers, its menu,
 its port and the [maint] section of BOOT.CFG."""
 
+import re
+
 import pytest
 
 import mfboot as mf
-from maintimg import (MENU_ROWS, READY, TIMEOUT, alone, card, command, dump, events,  # noqa: F401
-                      good_card, good_files, maint_cfg, maint_image, maint_test_image, one,
-                      state, wait_count)
+from maintimg import (MENU_ROWS, READY, TIMEOUT, alone, batch, card, command, dump,  # noqa: F401
+                      events, good_card, good_files, held, key, maint_cfg, maint_image,
+                      maint_test_image, one, run, slow_port, start, state, state_of, wait_count,
+                      wait_result)
 
 ORDER = ["boot", "handoff", "screen", "i2c", "keyboard", "input", "selfcheck", "mount", "config",
          "ready"]
@@ -86,6 +89,78 @@ def test_port(board, maint_image, good_card):
         wait_count(vm, "select", 3)
         assert [m["name"] for m in events(vm, "select")] == ["check_images", "view_file",
                                                             "check_images"], vm.serial
+
+
+# The image acts on a port line when its last byte arrives. `hold` makes the
+# menu take no event until `go`: it takes the lines between them as one.
+# held() returns the state line from inside the hold as the proof.
+
+
+def test_port_select_then_tool_drops_request(board, maint_image, good_card):
+    with alone(maint_image, board, sd=good_card) as vm:
+        st = held(vm, ["key select", "tool check_images"])
+        assert (st["phase"], st["request"], st["pending"]) == ("menu", "check_images", "3"), st
+        wait_result(vm, "check_card", 1)
+        st = state(vm)
+        assert (st["phase"], st["request"]) == ("menu", "none"), st
+        drop = one(vm, "tool_drop")
+        assert (drop["name"], drop["why"]) == ("check_images", "run"), drop
+        # A later request runs next: nothing the port sent earlier runs before it.
+        run(vm, "check_images")
+        assert [m["name"] for m in events(vm, "tool")] == ["check_card", "check_images"], vm.serial
+
+
+def test_port_tool_then_key_reaches_the_tool(board, maint_image, good_card):
+    """One byte every 20 ms: the request and the key wait in the hold's ring, and
+    the tool that the request starts takes the key from it."""
+    with alone(maint_image, board, sd=good_card) as vm:
+        slow_port(vm, 0.02)
+        st = held(vm, ["tool view_file", "key back"])
+        assert (st["phase"], st["request"], st["pending"]) == ("menu", "view_file", "3"), st
+        m = wait_result(vm, "view_file", 1)
+        assert (m["result"], m["why"]) == ("refused", "cancel"), m
+        assert state(vm)["phase"] == "menu"
+        assert [x["name"] for x in events(vm, "tool")] == ["view_file"], vm.serial
+        assert not events(vm, "tool_drop"), vm.serial
+
+
+def test_port_reboot_drops_request(board, maint_image, good_card):
+    with alone(maint_image, board, sd=good_card) as vm:
+        replies = batch(vm, ["hold", "tool check_images", "state"])
+        assert [r.status for r in replies] == ["ok"] * 3, replies
+        st = state_of(replies[-1])
+        assert (st["request"], st["pending"]) == ("check_images", "1"), st
+        vm.send("reboot\n", port=1)
+        vm.wait_for("ev=reboot source=maint", timeout=TIMEOUT)
+        vm.wait_for(re.compile(r"(?:@RC stage=maint ev=ready\r?\n[\s\S]*?){2}"), timeout=TIMEOUT)
+        assert state(vm)["request"] == "none"
+        drop = one(vm, "tool_drop")
+        assert (drop["name"], drop["why"]) == ("check_images", "reboot"), drop
+        assert not events(vm, "tool"), vm.serial
+
+
+def test_port_hold_rules(board, maint_image, good_card):
+    with alone(maint_image, board, sd=good_card) as vm:
+        assert vm.script("go", timeout=TIMEOUT).status == "err not held"
+        command(vm, "hold")
+        assert vm.script("hold", timeout=TIMEOUT).status == "err held"
+        # A held key moves nothing and counts as pending.
+        key(vm, "down")
+        st = state_of(vm.script("state", timeout=TIMEOUT))
+        assert (st["sel"], st["pending"]) == ("1", "2"), st
+        command(vm, "go")
+        assert state(vm)["sel"] == "2"
+        # Thirty-two kept events end the hold by themselves, and none is lost.
+        command(vm, "hold")
+        command(vm, "text " + "z" * 16)
+        command(vm, "text " + "z" * 16)
+        assert state(vm)["sel"] == "2"
+        assert vm.script("go", timeout=TIMEOUT).status == "err not held"
+        # A tool runs: no hold.
+        start(vm, "view_file")
+        assert vm.script("hold", timeout=TIMEOUT).status == "err busy"
+        key(vm, "back")
+        wait_result(vm, "view_file", 1)
 
 
 def test_test_build_has_the_hook(board, maint_test_image, good_card):

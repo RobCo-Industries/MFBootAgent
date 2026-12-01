@@ -96,6 +96,8 @@ It opens on `M`, on BACK from the buttons or the port, on the port's `maint` com
 
 The port's `maint` goes through the input queue behind the keys sent before it, so the menu takes them in the order the port got them. `maint` then `key select` opens the screen, and SELECT acts inside it. `key select` then `maint` boots: the stage drops the request with `maint_drop why=boot` before the load, and a failed load does not open the screen later. When a key opens the screen before the request comes up, the stage drops the request with `maint_drop why=open`. A full queue answers `err busy`.
 
+The stage acts on a port line when its last byte arrives, so it can act on one line before the next arrives. `hold` and `go` make the menu and the maintenance screen take the lines between them as one, with the replies of `DIAG.SYS`, see [DIAG.md](DIAG.md#maintenance-port). `hold` answers `err busy` outside the menu phase and `err held` when the hold is on. `go` answers `err not held` when no hold is on. A hold ends by itself when 32 events wait. During a hold the stage waits for input in steps of 50 ms, so the replay starts within 50 ms of `go`. The `state` line's `pending` counts the events a hold keeps. A countdown goes on during a hold and boots when it ends. `reboot` acts at once. The port reaches no pin on hardware, so only a QEMU user can hold the menu.
+
 The screen takes 18 rows below the text on screen, scrolling like the menu, and writes each of its rows in full. Rows: title, six actions, the keys, then ten output rows. UP and DOWN move the bar, ENTER or SELECT runs the action, ESC, Q or BACK closes it. With the keyboard active the keys row reads `ALT+I/K: move   RETURN: run   ESC or Q: back to the boot menu`.
 
 | Action | Does |
@@ -308,4 +310,5 @@ An entry header is `entry`, one or more spaces or tabs, then the name. The stage
 | `keyboard` keys | The spec's `result rc attach`, plus `i2c` and `ms` |
 | Which BACK opens the screen | BACK from the buttons or the port. ESC on the PL011, and ESC or BACK on the matrix keyboard, only stop the countdown, so they can close the screen without opening it again. |
 | `maint` on the port outside the menu | Refused with `err not in the menu`, or `err already open` while the screen shows or a request waits. Queued behind earlier keys, see [Maintenance screen](#maintenance-screen). |
+| `hold` and `go` on the port | Not in the spec. The menu and the maintenance screen take the lines between them as one. `hold` answers `err busy` outside the menu phase, the load and the halted state. A hold does not stop the countdown. See [Maintenance screen](#maintenance-screen). |
 | The screen after a handoff | Adopted, see [Screen](#screen) |

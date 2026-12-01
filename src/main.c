@@ -117,6 +117,7 @@ void mfb_state_line(char *buf, unsigned size)
      * pending: input events not taken yet. The port answers from inside
      * input_poll(), before it takes the next event, so a reply with
      * pending=0 means the stage handled every key sent before it.
+     * pending also counts the events a hold keeps.
      */
     k_snprintf(buf, size, "phase=%s trusted=%d entries=%u sel=%u counting=%d left=%u error=%s "
                "maint=%d pending=%u",
@@ -124,7 +125,7 @@ void mfb_state_line(char *buf, unsigned size)
                mfb.menu_ready ? menu.sel + 1 : 0, mfb.menu_ready ? menu.counting : 0,
                mfb.menu_ready ? mfb_menu_left(&menu, timer_now_ms()) : 0,
                mfb.error != 0 ? mfb_err_name(mfb.error) : "none", mfb.maint_open,
-               input_pending());
+               mfb_pending());
 }
 
 /*
@@ -625,7 +626,7 @@ static int menu_loop(void)
         act = mfb_menu_tick(&menu, timer_now_ms());
         redraw();
         if (act == MFB_ACT_NONE &&
-            input_wait(&ev, mfb_menu_wait_ms(&menu, timer_now_ms())) != 0) {
+            mfb_next_event(&ev, mfb_menu_wait_ms(&menu, timer_now_ms())) != 0) {
             int port = mfb_port_req(&ev, mfb.maint_req);
 
             if (port == MFB_PORT_LIVE) {

@@ -7,6 +7,7 @@
 
 #include <stdint.h>
 
+#include <robco/input.h>
 #include <robco/loader.h>
 
 #include "bootcfg.h"
@@ -60,6 +61,14 @@ void maint_start(void);
 void maint_idle(void) __attribute__((noreturn));
 /* One line for the `state` command, without the line end. */
 void mfb_state_line(char *buf, unsigned size);
+/*
+ * The next input event for the menu and the maintenance screen, through
+ * the port's hold: see porthold.h. Waits up to ms. Returns 1 with the
+ * event, or 0.
+ */
+int mfb_next_event(input_event_t *ev, uint32_t ms);
+/* Input events not taken yet: the queue, and the events the hold keeps. */
+unsigned mfb_pending(void);
 
 /* ---- main.c, for the maintenance screen ---- */
 

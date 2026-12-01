@@ -32,6 +32,7 @@
 
 #include "mt.h"
 #include "../src/kbdtext.h"
+#include "../src/porthold.h"
 #include "../src/portreq.h"
 #include "../src/startkeys.h"
 
@@ -83,6 +84,8 @@ static int32_t req_live;
 static mfb_start_keys_t start_keys;
 static int32_t req_seq;
 static unsigned req_tool;
+/* The port's `hold`, see porthold.h. */
+static mfb_hold_t port_hold;
 
 /* ---- Output ---------------------------------------------------------- */
 
@@ -213,12 +216,23 @@ void mt_progress_end(dg_rate_t *rate, unsigned row, const char *name, int ok)
 
 /* ---- Input ----------------------------------------------------------- */
 
+/*
+ * Every reader of the image takes its events here: the menu, a tool's
+ * wait and a tool's stop check. So an event the hold kept behind a
+ * request reaches the tool that the request starts, in order, as it does
+ * when the lines arrive in one piece. ms 0 never waits.
+ */
+static int next_event(input_event_t *ev, uint32_t ms)
+{
+    return mfb_hold_next(&port_hold, ev, ms);
+}
+
 int mt_poll_abort(void)
 {
     input_event_t ev;
     int stop = 0;
 
-    while (input_poll(&ev)) {
+    while (next_event(&ev, 0)) {
         if (mfb_start_keys_take(&start_keys, &ev) && mt_is_abort(&ev)) {
             stop = 1;
         }
@@ -228,7 +242,7 @@ int mt_poll_abort(void)
 
 int mt_wait_event(input_event_t *ev, uint32_t ms)
 {
-    if (!input_wait(ev, ms) || !mfb_start_keys_take(&start_keys, ev)) {
+    if (!next_event(ev, ms) || !mfb_start_keys_take(&start_keys, ev)) {
         return 0;
     }
     /* A dropped port request is no key for the tool. */
@@ -458,6 +472,7 @@ static const char *phase_name(int phase)
 static int command(int argc, char *argv[], input_script_reply_t *reply, void *ctx)
 {
     char line[MT_LINE_MAX];
+    int rc;
 
     (void)ctx;
     if (k_strcmp(argv[0], "state") == 0 && argc == 1) {
@@ -466,6 +481,7 @@ static int command(int argc, char *argv[], input_script_reply_t *reply, void *ct
          * input events not taken yet. The port answers from inside
          * input_poll(), before it takes the next event, so pending=0
          * means the image handled every key sent before this command.
+         * pending also counts the events a hold keeps.
          */
         k_snprintf(line, sizeof(line),
                    "phase=%s trusted=%d fb=%d sel=%u tool=%s request=%s card=%d "
@@ -473,7 +489,8 @@ static int command(int argc, char *argv[], input_script_reply_t *reply, void *ct
                    phase_name(mt.phase), mt.trusted, mt.fb_ok, menu.sel + 1,
                    mt.tool >= 0 ? mt_tool_name((unsigned)mt.tool) : "none",
                    req_live == 0 ? "none" : mt_tool_name(req_tool), mt.mounted,
-                   mt.cfg.restore_users ? "on" : "off", input_pending());
+                   mt.cfg.restore_users ? "on" : "off",
+                   input_pending() + mfb_hold_count(&port_hold));
         reply->write(line);
         return 0;
     }
@@ -514,6 +531,9 @@ static int command(int argc, char *argv[], input_script_reply_t *reply, void *ct
         dump_reply = reply;
         console_dump(dump_char);
         return 0;
+    }
+    if (mfb_hold_command(&port_hold, argc, argv, mt.phase == MT_PHASE_MENU, reply, &rc)) {
+        return rc;
     }
     if (k_strcmp(argv[0], "reboot") == 0 && argc == 1) {
         reboot("maint");
@@ -733,6 +753,7 @@ static void start_keys_open(void)
             held |= (uint32_t)1 << code;
         }
     }
+    /* No loop has read input yet, so the hold's ring is empty. */
     mfb_start_keys_init(&start_keys, input_pending(), held);
 }
 
@@ -759,6 +780,7 @@ void robco_main(void)
                       mt.trusted ? bootinfo_get()->boot_flags : 0, cfg);
     }
     mt_menu_init(&menu, MT_TOOLS);
+    mfb_hold_init(&port_hold);
     uart_putc('\n');
     draw_menu(1);
     mt.phase = MT_PHASE_MENU;
@@ -767,7 +789,7 @@ void robco_main(void)
     for (;;) {
         int act = MT_ACT_NONE;
 
-        if (input_wait(&ev, LOOP_MS) && mfb_start_keys_take(&start_keys, &ev)) {
+        if (next_event(&ev, LOOP_MS) && mfb_start_keys_take(&start_keys, &ev)) {
             int port = mfb_port_req(&ev, req_live);
 
             if (port == MFB_PORT_LIVE) {
