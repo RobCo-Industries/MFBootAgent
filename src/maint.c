@@ -9,6 +9,8 @@
  *   dump    the screen text, through console_dump()
  *   reboot  restarts the board through the watchdog
  *   maint   opens the maintenance screen, from the boot menu only
+ *   hold    the menu and the screen take no input event until `go`
+ *   go      ends the hold: the kept events come first, in order
  *
  * The GPIO buttons use the example pins of BOARD_SUPPORT.md in
  * RobCo-Core, each to ground with the internal pull-up.
@@ -28,8 +30,22 @@
 #include "kbdtext.h"
 #include "keymap.h"
 #include "mfb.h"
+#include "porthold.h"
 
 static input_script_reply_t *dump_reply;
+
+/* The port's `hold`, see porthold.h. */
+static mfb_hold_t port_hold;
+
+int mfb_next_event(input_event_t *ev, uint32_t ms)
+{
+    return mfb_hold_next(&port_hold, ev, ms);
+}
+
+unsigned mfb_pending(void)
+{
+    return input_pending() + mfb_hold_count(&port_hold);
+}
 
 static void dump_char(char c)
 {
@@ -41,6 +57,7 @@ static void dump_char(char c)
 static int command(int argc, char *argv[], input_script_reply_t *reply, void *ctx)
 {
     char line[128];
+    int rc;
 
     (void)ctx;
     if (k_strcmp(argv[0], "state") == 0 && argc == 1) {
@@ -57,6 +74,10 @@ static int command(int argc, char *argv[], input_script_reply_t *reply, void *ct
         dump_reply = reply;
         console_dump(dump_char);
         return 0;
+    }
+    /* Only the menu and the maintenance screen read through the hold. */
+    if (mfb_hold_command(&port_hold, argc, argv, mfb.phase == MFB_PHASE_MENU, reply, &rc)) {
+        return rc;
     }
     if (k_strcmp(argv[0], "reboot") == 0 && argc == 1) {
         mfb_reboot("maint");
@@ -176,6 +197,7 @@ void maint_start(void)
     char live[32];
 
     input_init();
+    mfb_hold_init(&port_hold);
     gpio = gpio_start();
     status = input_gpio_status();
     repeat = input_set_repeat(REPEAT_DELAY_MS, REPEAT_RATE_MS);

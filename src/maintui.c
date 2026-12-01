@@ -194,12 +194,12 @@ int mfb_maint_run(int why, int at_start)
                 held |= (uint32_t)1 << code;
             }
         }
-        mfb_start_keys_init(&keys, input_pending(), held);
+        mfb_start_keys_init(&keys, mfb_pending(), held);
     }
     for (;;) {
         int key;
 
-        if (input_wait(&ev, 1000) == 0) {
+        if (mfb_next_event(&ev, 1000) == 0) {
             continue;
         }
         if (at_start && !mfb_start_keys_take(&keys, &ev)) {

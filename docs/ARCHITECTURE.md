@@ -7,7 +7,7 @@ Pure files have no hardware access. The host tests link them, with RobCo-Core's 
 | File | Pure | What it holds |
 |---|---|---|
 | `src/main.c` | No | The flow: entry, screen adoption, mount, `BOOT.CFG`, menu drawing, header read, load, handoff |
-| `src/maint.c` | No | Input back ends, the GPIO buttons, the I2C bus and the matrix keyboard, and the maintenance port commands `state`, `dump`, `reboot`, `maint` |
+| `src/maint.c` | No | Input back ends, the GPIO buttons, the I2C bus and the matrix keyboard, and the maintenance port commands `state`, `dump`, `reboot`, `maint`, `hold`, `go` |
 | `src/maintui.c` | No | The maintenance screen: drawing, its key loop and the actions |
 | `src/mfb.h` | No | Shared state and output of `main.c`, `maint.c` and `maintui.c` |
 | `src/bootcfg.c` | Yes | The `BOOT.CFG` parser on top of `ini_parse_sections()` |
@@ -41,7 +41,7 @@ After a trusted handoff `main.c` adopts the live framebuffer and console with `f
 | `0x00200000`-`0x003FFFFF` | This image, its BSS and its stacks: 2 MiB |
 | `0x00400000`-`0x00FFFFFF` | OS slot, written by the loader. The verify action also uses it as its work buffer. |
 
-The image is 96132 bytes. With BSS and stacks it takes 157472 bytes (`mem_size` `0x26720`), about 8% of its 2 MiB range. The maintenance screen and the buttons added about 10 KiB. The I2C driver and the keyboard backend added about 7 KiB. These numbers come from one build with the toolchain on the development machine and change with the toolchain. The link fails if the image outgrows the range. The largest buffers are the console cells of RobCo-Core, 8 KiB, the parser state with the names of up to 410 entry headers, 7 KiB, and the `BOOT.CFG` text, 4 KiB. The code of this stage allocates nothing on a heap.
+The image is 97044 bytes. With BSS and stacks it takes 158752 bytes (`mem_size` `0x26c20`), about 8% of its 2 MiB range. The maintenance screen and the buttons added about 10 KiB. The I2C driver and the keyboard backend added about 7 KiB. These numbers come from one build with the toolchain on the development machine and change with the toolchain. The link fails if the image outgrows the range. The largest buffers are the console cells of RobCo-Core, 8 KiB, the parser state with the names of up to 410 entry headers, 7 KiB, and the `BOOT.CFG` text, 4 KiB. The code of this stage allocates nothing on a heap.
 
 ## The diagnostics image
 
