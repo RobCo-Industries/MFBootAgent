@@ -11,8 +11,8 @@ import struct
 import time
 
 from mfboot import (DIAG, MAINT, OFF_ABI, OFF_CRC, OFF_SUBTYPE, OS_READY, READY, TIMEOUT, UOS,
-                    WAIT_CFG, after, alone, batch, card, char, check_golden, dump, events, flip, key, one,
-                    os_checks, os_files, patched, screenshot, state)
+                    WAIT_CFG, after, alone, batch, card, char, check_golden, dump, events, flip, held,
+                    key, one, os_checks, os_files, patched, screenshot, slow_port, state, state_of)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BOOT_MAINT = 1 << 1
@@ -167,12 +167,18 @@ def test_open_by_port_countdown_stays_stopped(board, mfboot_image, test_os, need
         assert one(vm, "choose")["via"] == "key"
 
 
+# The stage acts on a port line when its last byte arrives, so it can act
+# on one line before the next arrives. `hold` makes the menu take no event
+# until `go`: it takes the lines between them as one, at any host speed.
+# held() returns the state line from inside the hold as the proof.
+
+
 def test_port_select_then_maint_boots(board, mfboot_image, test_os, need_mtools, tmp_path):
     """SELECT came first: it boots, and the maint request behind it is dropped."""
     with alone(mfboot_image, board, card(tmp_path, os_files(test_os))) as vm:
         vm.wait_for(READY, timeout=TIMEOUT)
-        replies = batch(vm, ["key select", "maint"])
-        assert [x.status for x in replies] == ["ok", "ok"], replies
+        st = held(vm, ["key select", "maint"])
+        assert (st["phase"], st["maint"], st["pending"]) == ("menu", "0", "3"), st
         check_os_flags(vm, BOOT_COLD)
         assert not events(vm, "maint_open"), vm.serial
         assert one(vm, "maint_drop")["why"] == "boot"
@@ -185,8 +191,8 @@ def test_port_select_then_maint_failed_load(board, mfboot_image, test_os, need_m
     del files[UOS]
     with alone(mfboot_image, board, card(tmp_path, files)) as vm:
         vm.wait_for(READY, timeout=TIMEOUT)
-        replies = batch(vm, ["key select", "maint"])
-        assert [x.status for x in replies] == ["ok", "ok"], replies
+        st = held(vm, ["key select", "maint"])
+        assert (st["phase"], st["maint"], st["pending"]) == ("menu", "0", "3"), st
         vm.wait_for("ev=error code=nofile", timeout=TIMEOUT)
         st = state(vm)
         assert (st["phase"], st["maint"]) == ("menu", "0"), st
@@ -205,8 +211,8 @@ def test_port_maint_then_select_acts_inside(board, mfboot_image, test_os, need_m
     """maint came first: the screen opens and SELECT runs its first action."""
     with alone(mfboot_image, board, card(tmp_path, os_files(test_os))) as vm:
         vm.wait_for(READY, timeout=TIMEOUT)
-        replies = batch(vm, ["maint", "key select"])
-        assert [x.status for x in replies] == ["ok", "ok"], replies
+        st = held(vm, ["maint", "key select"])
+        assert (st["phase"], st["maint"], st["pending"]) == ("menu", "0", "3"), st
         vm.wait_for(VERIFY_DONE, timeout=TIMEOUT)
         st = state(vm)
         assert (st["phase"], st["maint"]) == ("menu", "1"), st
@@ -221,19 +227,77 @@ def test_port_maint_then_select_acts_inside(board, mfboot_image, test_os, need_m
 
 def test_state_answers_between_queued_keys(board, mfboot_image, test_os, need_mtools,
                                            tmp_path):
-    """The port answers a line before the stage takes the keys queued ahead
-    of it. pending= says so, and state() waits for pending=0."""
+    """The port answers `state` while keys wait. pending= counts them, the
+    keys a hold keeps too, and state() waits for pending=0."""
     with alone(mfboot_image, board, card(tmp_path, os_files(test_os))) as vm:
         vm.wait_for(READY, timeout=TIMEOUT)
         open_by_key(vm)
-        # One write: the stage reads all three lines before it takes a key.
-        replies = batch(vm, ["key down", "key down", "state"])
-        assert [x.status for x in replies] == ["ok", "ok", "ok"], replies
-        assert len(replies[2].lines) == 1, replies
-        early = replies[2].lines[0]
-        assert re.search(r" pending=[1-9]", early), early
+        # The hold keeps both keys: state answers while they wait.
+        st = held(vm, ["key down", "key down"])
+        assert (st["maint"], st["pending"]) == ("1", "4"), st
         assert state(vm)["pending"] == "0"
         assert screen_rows(vm)[1:4] == ["  Verify entries", "  System", "> Configuration"]
+
+
+def test_port_key_opens_then_maint_drops_request(board, mfboot_image, test_os, need_mtools,
+                                                 tmp_path):
+    """M came first: it opens the screen, and the maint request behind it is dropped."""
+    with alone(mfboot_image, board, card(tmp_path, os_files(test_os))) as vm:
+        vm.wait_for(READY, timeout=TIMEOUT)
+        st = held(vm, ["char m", "maint"])
+        assert (st["phase"], st["maint"], st["pending"]) == ("menu", "0", "2"), st
+        vm.wait_for(OPEN, timeout=TIMEOUT)
+        assert state(vm)["maint"] == "1"
+        assert one(vm, "maint_open")["why"] == "key"
+        assert one(vm, "maint_drop")["why"] == "open"
+        assert not events(vm, "choose"), vm.serial
+
+
+def test_port_hold_rules(board, mfboot_image, test_os, need_mtools, tmp_path):
+    with alone(mfboot_image, board, card(tmp_path, os_files(test_os))) as vm:
+        vm.wait_for(READY, timeout=TIMEOUT)
+        assert vm.script("go", timeout=TIMEOUT).status == "err not held"
+        assert vm.script("hold", timeout=TIMEOUT).status == "ok"
+        assert vm.script("hold", timeout=TIMEOUT).status == "err held"
+        # A held key moves nothing and counts as pending.
+        key(vm, "down")
+        st = state_of(vm.script("state", timeout=TIMEOUT))
+        assert (st["sel"], st["pending"]) == ("1", "2"), st
+        assert vm.script("go", timeout=TIMEOUT).status == "ok"
+        assert state(vm)["sel"] == "2"
+        # Thirty-two kept events end the hold by themselves, and none is lost.
+        assert vm.script("hold", timeout=TIMEOUT).status == "ok"
+        for _ in range(2):
+            assert vm.script("text " + "z" * 16, timeout=TIMEOUT).status == "ok"
+        assert state(vm)["sel"] == "2"
+        assert vm.script("go", timeout=TIMEOUT).status == "err not held"
+
+
+def test_port_hold_takes_slow_lines_as_one(board, mfboot_image, test_os, need_mtools, tmp_path):
+    """One byte every 20 ms, slower than any host: the menu still takes both lines as one."""
+    with alone(mfboot_image, board, card(tmp_path, os_files(test_os))) as vm:
+        vm.wait_for(READY, timeout=TIMEOUT)
+        slow_port(vm, 0.02)
+        st = held(vm, ["key select", "maint"])
+        assert (st["phase"], st["maint"], st["pending"]) == ("menu", "0", "3"), st
+        check_os_flags(vm, BOOT_COLD)
+        assert not events(vm, "maint_open"), vm.serial
+        assert one(vm, "maint_drop")["why"] == "boot"
+
+
+def test_port_hold_keeps_a_slow_key_for_the_screen(board, mfboot_image, test_os, need_mtools,
+                                                   tmp_path):
+    """One byte every 20 ms: both lines wait in the hold's ring, and the screen
+    that the request opens takes the SELECT from it."""
+    with alone(mfboot_image, board, card(tmp_path, os_files(test_os))) as vm:
+        vm.wait_for(READY, timeout=TIMEOUT)
+        slow_port(vm, 0.02)
+        st = held(vm, ["maint", "key select"])
+        assert (st["phase"], st["maint"], st["pending"]) == ("menu", "0", "3"), st
+        vm.wait_for(VERIFY_DONE, timeout=TIMEOUT)
+        assert one(vm, "maint_open")["why"] == "port"
+        assert one(vm, "maint_action")["name"] == "verify"
+        assert not events(vm, "choose") and not events(vm, "maint_drop"), vm.serial
 
 
 def test_button_back_opens_and_esc_does_not(board, mfboot_image, test_os, need_mtools,
@@ -431,6 +495,7 @@ def test_refused_outside_the_menu(board, mfboot_image):
     with alone(mfboot_image, board) as vm:
         vm.wait_for("ev=idle", timeout=TIMEOUT)
         assert vm.script("maint", timeout=TIMEOUT).status == "err not in the menu"
+        assert vm.script("hold", timeout=TIMEOUT).status == "err busy"
         assert not events(vm, "maint_open")
 
 

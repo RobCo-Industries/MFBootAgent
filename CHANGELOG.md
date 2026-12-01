@@ -59,6 +59,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The port order tests of the agent's maintenance screen no longer depend on host speed.
 - The three port order tests of the diagnostics image no longer depend on host speed.
 - Check card and the memory test end on 100% after a good run. A rate limit dropped the last progress lines, so a run seen on a board finished well and kept `Working: 79%` on the screen.
 - The maintenance image's tests now wait on the serial console for a marker before they read it. `test_yes` failed once on a loaded CI host because it read the console after a port reply.
