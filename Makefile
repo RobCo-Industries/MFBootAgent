@@ -50,6 +50,7 @@ SRCS       := $(sort $(wildcard src/*.c))
 # The diagnostics image's pure files, in diag/: the host tests link them too.
 DIAG_PURE_SRCS := \
               diag/dg_fmt.c \
+              diag/dg_kbd.c \
               diag/dg_mem.c \
               diag/dg_menu.c \
               diag/dg_sd.c \

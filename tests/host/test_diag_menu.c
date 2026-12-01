@@ -88,7 +88,9 @@ TEST(shortcut_characters)
     CHECK_EQ(ev_char('r'), DG_ACT_REBOOT);
     CHECK_EQ(m.sel, DG_ITEM_REBOOT);
     CHECK_EQ(ev_char('R'), DG_ACT_REBOOT);
-    CHECK_EQ(ev_char('0'), DG_ACT_NONE);
+    CHECK_EQ(ev_char('0'), DG_ACT_RUN);
+    CHECK_EQ(item, DG_T_KBD);
+    CHECK_EQ(m.sel, DG_T_KBD);
     CHECK_EQ(ev_char('x'), DG_ACT_NONE);
     CHECK_EQ(dg_menu_event(NULL, NULL, NULL), DG_ACT_NONE);
     CHECK_EQ(dg_menu_event(&m, NULL, &item), DG_ACT_NONE);
@@ -108,6 +110,9 @@ TEST(test_names)
     CHECK_EQ(dg_test_find("rng"), DG_T_RNG);
     CHECK_EQ(dg_test_find("rtc"), DG_T_RTC);
     CHECK_EQ(dg_test_find("expander"), DG_T_EXPANDER);
+    CHECK_STR(dg_test_name(DG_T_KBD), "keyboard");
+    CHECK_EQ(dg_test_find("keyboard"), DG_T_KBD);
+    CHECK_EQ(DG_TESTS, 10);
     CHECK_EQ(dg_test_find("all"), DG_ITEM_ALL);
     CHECK_EQ(dg_test_find("reboot"), -1);
     CHECK_EQ(dg_test_find("MEM"), -1);
@@ -115,6 +120,7 @@ TEST(test_names)
     CHECK_EQ(dg_test_find(NULL), -1);
     CHECK(dg_test_interactive(DG_T_INPUT));
     CHECK(!dg_test_interactive(DG_T_EXPANDER));
+    CHECK(dg_test_interactive(DG_T_KBD));
     CHECK(!dg_test_interactive(DG_T_VIDEO));
 }
 
@@ -241,4 +247,185 @@ TEST(a_lost_key_moves_nothing)
     live_key(&l, INPUT_KEY_BACK, INPUT_PRESS, 100);
     CHECK_EQ(live_key(&l, INPUT_KEY_BACK, INPUT_LOST, 200), DG_LIVE_STAY);
     CHECK_EQ(live_key(&l, INPUT_KEY_BACK, INPUT_LOST, 300), DG_LIVE_STAY);
+}
+
+static dg_hold_t h;
+
+static void hold_keep(unsigned code, int want)
+{
+    input_event_t ev = { 0 };
+
+    ev.type = INPUT_EV_KEY;
+    ev.code = (uint16_t)code;
+    CHECK_EQ(dg_hold_keep(&h, &ev), want);
+}
+
+/* The code of the next event the hold gives back, or -1 for none. */
+static int hold_take(void)
+{
+    input_event_t ev = { 0 };
+
+    if (!dg_hold_take(&h, &ev)) {
+        return -1;
+    }
+    return ev.code;
+}
+
+TEST(hold_off_passes_events)
+{
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_reads(&h), 1);
+    CHECK_EQ(hold_take(), -1);
+    hold_keep(7, 0);
+    CHECK_EQ(hold_take(), 7);
+    CHECK_EQ(hold_take(), -1);
+}
+
+TEST(hold_set_twice_fails)
+{
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 0), -1);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    CHECK_EQ(dg_hold_set(&h, 1), -1);
+    CHECK_EQ(dg_hold_set(&h, 0), 0);
+}
+
+TEST(hold_keeps_events_until_release)
+{
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    hold_keep(1, 0);
+    CHECK_EQ(hold_take(), -1);
+    hold_keep(2, 0);
+    CHECK_EQ(hold_take(), -1);
+    hold_keep(3, 0);
+    CHECK_EQ(hold_take(), -1);
+    CHECK_EQ(dg_hold_reads(&h), 1);
+    CHECK_EQ(dg_hold_count(&h), 3u);
+    CHECK_EQ(dg_hold_set(&h, 0), 0);
+    CHECK_EQ(dg_hold_reads(&h), 1);
+    CHECK_EQ(hold_take(), 1);
+    CHECK_EQ(dg_hold_reads(&h), 1);
+    CHECK_EQ(hold_take(), 2);
+    CHECK_EQ(hold_take(), 3);
+    CHECK_EQ(hold_take(), -1);
+    CHECK_EQ(dg_hold_reads(&h), 1);
+}
+
+TEST(hold_clear_forgets_events)
+{
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    hold_keep(1, 0);
+    hold_keep(2, 0);
+    hold_keep(3, 0);
+    dg_hold_clear(&h);
+    CHECK_EQ(dg_hold_count(&h), 0u);
+    CHECK_EQ(dg_hold_set(&h, 1), -1);
+    CHECK_EQ(dg_hold_set(&h, 0), 0);
+    CHECK_EQ(hold_take(), -1);
+}
+
+TEST(full_hold_ends_by_itself)
+{
+    unsigned i;
+
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    for (i = 0; i < DG_HOLD_MAX; i++) {
+        hold_keep(100 + i, 0);
+    }
+    CHECK_EQ(h.on, 0);
+    CHECK_EQ(dg_hold_set(&h, 0), -1);
+    hold_keep(999, -1);
+    CHECK_EQ(dg_hold_count(&h), DG_HOLD_MAX);
+    for (i = 0; i < DG_HOLD_MAX; i++) {
+        CHECK_EQ(hold_take(), (int)(100 + i));
+    }
+    CHECK_EQ(hold_take(), -1);
+}
+
+/* The loop reads during the replay: new events go behind the kept ones. */
+TEST(hold_reads_during_replay)
+{
+    unsigned i;
+
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    for (i = 1; i <= 5; i++) {
+        hold_keep(i, 0);
+    }
+    CHECK_EQ(dg_hold_set(&h, 0), 0);
+    CHECK_EQ(hold_take(), 1);
+    CHECK_EQ(hold_take(), 2);
+    CHECK_EQ(dg_hold_count(&h), 3u);
+    CHECK_EQ(dg_hold_reads(&h), 1);
+    hold_keep(6, 0);
+    CHECK_EQ(dg_hold_reads(&h), 1);
+    hold_keep(7, 0);
+    for (i = 3; i <= 7; i++) {
+        CHECK_EQ(hold_take(), (int)i);
+    }
+    CHECK_EQ(hold_take(), -1);
+}
+
+/* A full ring stops the reading for one turn: one take makes room. */
+TEST(full_ring_during_replay_loses_nothing)
+{
+    unsigned i;
+    unsigned next = 0;
+    unsigned want = 0;
+
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    while (dg_hold_count(&h) < DG_HOLD_MAX) {
+        hold_keep(next++, 0);
+    }
+    /* The loop's turns: read when there is room, then take one. */
+    for (i = 0; i < 3 * DG_HOLD_MAX; i++) {
+        if (dg_hold_reads(&h)) {
+            hold_keep(next++, 0);
+        }
+        CHECK_EQ(hold_take(), (int)want);
+        want++;
+        CHECK_EQ(dg_hold_reads(&h), 1);
+    }
+    CHECK_EQ(dg_hold_count(&h) + want, next);
+}
+
+/* A second hold during the replay stops it; `go` goes on in order. */
+TEST(hold_again_during_replay)
+{
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    hold_keep(1, 0);
+    hold_keep(2, 0);
+    CHECK_EQ(dg_hold_set(&h, 0), 0);
+    CHECK_EQ(hold_take(), 1);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    hold_keep(3, 0);
+    CHECK_EQ(hold_take(), -1);
+    CHECK_EQ(dg_hold_set(&h, 0), 0);
+    CHECK_EQ(hold_take(), 2);
+    CHECK_EQ(hold_take(), 3);
+    CHECK_EQ(hold_take(), -1);
+}
+
+TEST(hold_wraps_the_ring)
+{
+    unsigned round;
+    unsigned i;
+
+    dg_hold_init(&h);
+    for (round = 0; round < 2; round++) {
+        CHECK_EQ(dg_hold_set(&h, 1), 0);
+        for (i = 0; i < 20; i++) {
+            hold_keep(round * 100 + i, 0);
+        }
+        CHECK_EQ(dg_hold_set(&h, 0), 0);
+        for (i = 0; i < 20; i++) {
+            CHECK_EQ(hold_take(), (int)(round * 100 + i));
+        }
+        CHECK_EQ(hold_take(), -1);
+    }
 }

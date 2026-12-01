@@ -17,7 +17,7 @@ What works, in QEMU on `raspi0`, `raspi1ap`, `raspi2b` and `raspi3b`:
 - GPIO buttons drive the menu. QEMU tests press them through qtest. On a board, jumper wires on the button pins have driven the menu in two runs. Real switches are untested.
 - The terminal's matrix keyboard, through its TCA8418 keypad scanner, drives the menu and both tools. QEMU has no model of the chip, so the tests send keys through the maintenance port. It has not run on a board.
 
-It also builds `DIAG.SYS`, a diagnostics image with nine hardware tests. See [docs/DIAG.md](docs/DIAG.md).
+It also builds `DIAG.SYS`, a diagnostics image with ten hardware tests. See [docs/DIAG.md](docs/DIAG.md).
 
 It also builds `MAINT.SYS`, the maintenance image with six tools for the card, the clock and the user file. See [docs/MAINT.md](docs/MAINT.md).
 

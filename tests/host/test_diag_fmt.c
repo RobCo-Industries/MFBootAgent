@@ -79,12 +79,14 @@ TEST(menu_lines)
     CHECK_STR(buf, "TERMINAL DIAGNOSTICS V0.1.0");
     CHECK_STR(dg_line_sub(), "Tests for this terminal. Each result also goes to the serial port.");
     CHECK_STR(dg_line_rule(), "========================================");
-    CHECK_STR(dg_line_help(), "UP/DOWN, 1-9, A, R: select   ENTER: start   ESC: stop a test");
+    CHECK_STR(dg_line_help(), "UP/DOWN, 0-9, A, R: select   ENTER: start   ESC: stop a test");
     CHECK_STR(dg_line_status_idle(), "Choose a test.");
     dg_line_item(buf, sizeof(buf), DG_T_MEM, 1, DG_NONE, "");
     CHECK_STR(buf, "> 1  MEM       RAM write and read");
     dg_line_item(buf, sizeof(buf), DG_T_EXPANDER, 0, DG_NONE, NULL);
     CHECK_STR(buf, "  9  EXPANDER  I/O expanders, read only");
+    dg_line_item(buf, sizeof(buf), DG_T_KBD, 0, DG_NONE, NULL);
+    CHECK_STR(buf, "  0  KEYBOARD  Every key, one by one");
     dg_line_item(buf, sizeof(buf), DG_ITEM_ALL, 0, DG_NONE, NULL);
     CHECK_STR(buf, "  A  RUN ALL   Every test without a person");
     dg_line_item(buf, sizeof(buf), DG_ITEM_REBOOT, 0, DG_NONE, NULL);
@@ -121,7 +123,7 @@ TEST(every_menu_row_fits_the_screen)
     CHECK(strlen(dg_line_sub()) < DG_MIN_COLS);
     CHECK(strlen(dg_line_help()) < DG_MIN_COLS);
     CHECK(DG_ROW_WORK + DG_WORK_ROWS == DG_MIN_ROWS);
-    CHECK(DG_ROW_ITEM0 + DG_ITEMS < DG_ROW_HELP);
+    CHECK(DG_ROW_ITEM0 + DG_ITEMS <= DG_ROW_HELP);
 }
 
 static unsigned attach_calls;
@@ -592,6 +594,11 @@ static void worst_texts(void)
     T(DG_TX_RTC_OK, "2099-12-31T23:59:59");
     T(DG_TX_X_OK, 2u);
     T(DG_TX_X_ERR, 2u);
+    T(DG_TX_KBD_NOCHIP);
+    T(DG_TX_KBD_SEEN, 65u, 65u);
+    T(DG_TX_KBD_STRAY, 99u, 65u, 65u);
+    T(DG_TX_KBD_LOST, 65u, 65u);
+    T(DG_TX_KBD_SETUP, -99);
 }
 
 TEST(every_row_fits_the_screen)

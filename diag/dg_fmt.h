@@ -125,6 +125,12 @@ int dg_counts_result(const dg_counts_t *c, int stopped);
 /* expander */
 #define DG_TX_X_OK          "%u of 2 chips present"
 #define DG_TX_X_ERR         "%u of 2 chips, read errors"
+/* keyboard: the stray count stops at 99. */
+#define DG_TX_KBD_NOCHIP    "No keyboard chip at 0x34."
+#define DG_TX_KBD_SEEN      "%u of %u keys seen"
+#define DG_TX_KBD_STRAY     "%u stray, %u of %u keys"
+#define DG_TX_KBD_LOST      "Chip lost, %u of %u keys"
+#define DG_TX_KBD_SETUP     "Setup error %d."
 
 void dg_line_title(char *buf, size_t size, const char *version);
 const char *dg_line_sub(void);

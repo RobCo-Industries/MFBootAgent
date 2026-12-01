@@ -16,7 +16,7 @@ def results(vm):
 
 
 # QEMU has no PWM: the audio test plays through the trace backend and reads ABSENT.
-FULL = {"input": "skipped", "audio": "absent"}
+FULL = {"input": "skipped", "audio": "absent", "keyboard": "skipped"}
 
 
 def test_all_with_every_device(board, diag_image, good_card):
@@ -26,10 +26,11 @@ def test_all_with_every_device(board, diag_image, good_card):
         assert time.monotonic() - t0 < LIMIT_S
         skip_if_timer_starved(vm, [(t, FULL.get(t, "ok")) for t in TESTS])
         assert (done["ok"], done["fail"], done["absent"], done["skipped"]) == \
-            ("7", "0", "1", "1"), vm.serial
+            ("7", "0", "1", "2"), vm.serial
         assert results(vm) == [(t, FULL.get(t, "ok")) for t in TESTS]
         why = {m["name"]: m.get("why") for m in events(vm, "diag")}
         assert why["input"] == "interactive"
+        assert why["keyboard"] == "interactive"
         mem = [m for m in events(vm, "diag") if m["name"] == "mem"][0]
         # "Run all" tests the first 16 MiB.
         assert mem["bytes"] == str(16 << 20), mem
@@ -37,22 +38,22 @@ def test_all_with_every_device(board, diag_image, good_card):
         assert len(events(vm, "video_pattern")) == 8
         state(vm)
         _, rows = dump(vm)
-        assert rows[17] == "Run all: 7 OK, 0 FAILED, 1 ABSENT, 1 SKIPPED.", rows
+        assert rows[17] == "Run all: 7 OK, 0 FAILED, 1 ABSENT, 2 SKIPPED.", rows
         assert rows[7].startswith("  4  AUDIO "), rows
         assert rows[7].rstrip().endswith("ABSENT   No sound output found."), rows
         assert rows[8].startswith("  5  INPUT     Live view of every key       SKIPPED  "), rows
         # An ABSENT row among OK rows leaves the whole run OK.
-        assert rows[13].startswith("  A  RUN ALL   Every test without a person  OK       7 ok"), rows
+        assert rows[14].startswith("  A  RUN ALL   Every test without a person  OK       7 ok"), rows
 
 
 def test_all_on_a_bare_board(board, diag_image):
     with alone(diag_image, board) as vm:
         done = run_all(vm)
         bare = {"sd": "absent", "audio": "absent", "rtc": "absent", "expander": "absent",
-                "input": "skipped"}
+                "input": "skipped", "keyboard": "skipped"}
         skip_if_timer_starved(vm, [(t, bare.get(t, "ok")) for t in TESTS])
         assert (done["ok"], done["fail"], done["absent"], done["skipped"]) == \
-            ("4", "0", "4", "1"), vm.serial
+            ("4", "0", "4", "2"), vm.serial
         got = dict(results(vm))
         assert (got["sd"], got["audio"], got["rtc"], got["expander"]) == \
             ("absent", "absent", "absent", "absent"), got
@@ -69,11 +70,11 @@ def test_abort_stops_the_rest(board, diag_image, good_card):
         assert all(r == "skipped" for _, r in got[1:]), got
         assert {m.get("why") for m in events(vm, "diag")[1:]} == {"abort"}, vm.serial
         done = events(vm, "diag_done")[0]
-        assert (done["ok"], done["skipped"]) == ("1", "8"), done
+        assert (done["ok"], done["skipped"]) == ("1", "9"), done
         # A stopped run is never OK.
         state(vm)
         _, rows = dump(vm)
-        assert "SKIPPED  1 ok, 0 failed" in rows[13], rows
+        assert "SKIPPED  1 ok, 0 failed" in rows[14], rows
         # The tests after the abort never started.
         assert not events(vm, "video_pattern") and not events(vm, "audio"), vm.serial
 

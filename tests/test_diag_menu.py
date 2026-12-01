@@ -3,7 +3,8 @@
 import re
 
 from diag import (MENU_ROWS, READY, TIMEOUT, alone, batch, command, diag_image,  # noqa: F401
-                  dump, events, key, one, results, run, state, wait_state)
+                  dump, events, held, key, one, results, run, slow_port, state, state_of,
+                  wait_state)
 from mfboot import check_golden, screenshot
 
 ORDER = ["boot", "handoff", "screen", "mmu", "i2c", "keyboard", "input", "selfcheck", "ready"]
@@ -77,6 +78,7 @@ def test_port_commands(board, diag_image):
         st = state(vm)
         assert (st["phase"], st["test"]) == ("test", "mem"), st
         assert vm.script("diag rng", timeout=TIMEOUT).status == "err busy"
+        assert vm.script("hold", timeout=TIMEOUT).status == "err busy"
         vm.wait_for(re.compile(r"ev=diag name=mem result=ok"), timeout=TIMEOUT)
         assert state(vm)["phase"] == "menu"
         assert not results(vm, "rng")
@@ -102,17 +104,17 @@ def ran(vm):
     return [m["name"] for m in events(vm, "diag")]
 
 
-# QEMU hands the port's bytes over a few at a time, so the image can take
-# a key before the next line arrives. Twelve CHAR events that the menu
-# ignores go first: the menu takes one per input poll, so `key select`
-# is still queued when the port accepts the `diag` behind it.
-FILLER = "text " + "z" * 12
+# The image acts on a port line when its last byte arrives, so it can act
+# on one line before the next arrives. `hold` makes the menu take no event
+# until `go`: it takes the lines between them as one, at any host speed.
+# held() returns the state line from inside the hold as the proof.
 
 
 def test_port_select_then_diag_drops_request(board, diag_image):
     with alone(diag_image, board) as vm:
         select_rng(vm)
-        assert [r.status for r in batch(vm, [FILLER, "key select", "diag timer"])] == ["ok"] * 3
+        st = held(vm, ["key select", "diag timer"])
+        assert (st["phase"], st["request"], st["pending"]) == ("menu", "timer", "3"), st
         vm.wait_for(re.compile(r"ev=diag name=rng [^\n]*\n"), timeout=TIMEOUT)
         st = wait_state(vm, "menu")
         assert st["request"] == "none", st
@@ -126,11 +128,13 @@ def test_port_select_then_diag_drops_request(board, diag_image):
 def test_port_diag_then_select_runs_request(board, diag_image):
     with alone(diag_image, board) as vm:
         select_rng(vm)
-        assert [r.status for r in batch(vm, [FILLER, "diag timer", "key select"])] == ["ok"] * 3
+        st = held(vm, ["diag timer", "key select"])
+        assert (st["phase"], st["request"], st["pending"]) == ("menu", "timer", "3"), st
         vm.wait_for(re.compile(r"ev=diag name=timer [^\n]*\n"), timeout=TIMEOUT)
         st = wait_state(vm, "menu")
         assert st["request"] == "none", st
-        # The SELECT came during the test: the image drops it with the other keys.
+        # The SELECT waited behind the request, and the image dropped it with
+        # the other keys when the test ended.
         run(vm, "rng")
         assert ran(vm) == ["timer", "rng"], vm.serial
         assert not events(vm, "diag_drop")
@@ -138,10 +142,60 @@ def test_port_diag_then_select_runs_request(board, diag_image):
 
 def test_port_reboot_drops_request(board, diag_image):
     with alone(diag_image, board) as vm:
-        vm.send("".join(c + "\n" for c in [FILLER, "diag timer", "reboot"]), port=1)
+        replies = batch(vm, ["hold", "diag timer", "state"])
+        assert [r.status for r in replies] == ["ok"] * 3, replies
+        st = state_of(replies[-1])
+        assert (st["request"], st["pending"]) == ("timer", "1"), st
+        vm.send("reboot\n", port=1)
         vm.wait_for("ev=reboot source=maint", timeout=TIMEOUT)
         vm.wait_for(re.compile(r"(@RC stage=diag ev=ready\n[\s\S]*){2}"), timeout=TIMEOUT)
         assert state(vm)["request"] == "none"
         drop = one(vm, "diag_drop")
         assert (drop["name"], drop["why"]) == ("timer", "reboot"), drop
         assert not ran(vm), vm.serial
+
+
+def test_port_hold_rules(board, diag_image):
+    with alone(diag_image, board) as vm:
+        assert vm.script("go", timeout=TIMEOUT).status == "err not held"
+        command(vm, "hold")
+        assert vm.script("hold", timeout=TIMEOUT).status == "err held"
+        # A held key moves nothing and counts as pending.
+        key(vm, "down")
+        st = state_of(vm.script("state", timeout=TIMEOUT))
+        assert (st["sel"], st["pending"]) == ("1", "2"), st
+        command(vm, "go")
+        assert state(vm)["sel"] == "2"
+        # Thirty-two kept events end the hold by themselves, and none is lost.
+        command(vm, "hold")
+        command(vm, "text " + "z" * 16)
+        command(vm, "text " + "z" * 16)
+        assert state(vm)["sel"] == "2"
+        assert vm.script("go", timeout=TIMEOUT).status == "err not held"
+
+
+def test_port_reads_behind_the_replay(board, diag_image):
+    """Keys right behind `go` arrive while the kept keys replay: each acts, in order."""
+    with alone(diag_image, board) as vm:
+        kept = ["down", "down", "up", "down", "down"]
+        late = ["up", "down", "down"]
+        replies = batch(vm, ["hold"] + [f"key {k}" for k in kept] + ["go"]
+                        + [f"key {k}" for k in late])
+        assert [r.status for r in replies] == ["ok"] * len(replies), replies
+        assert state(vm)["sel"] == "5"
+        got = [int(m["index"]) for m in events(vm, "select")]
+        assert got == [2, 3, 2, 3, 4, 3, 4, 5], vm.serial
+
+
+def test_port_hold_takes_slow_lines_as_one(board, diag_image):
+    """One byte every 20 ms, slower than any host: the menu still takes both lines as one."""
+    with alone(diag_image, board) as vm:
+        select_rng(vm)
+        slow_port(vm, 0.02)
+        st = held(vm, ["key select", "diag timer"])
+        assert (st["phase"], st["request"], st["pending"]) == ("menu", "timer", "3"), st
+        vm.wait_for(re.compile(r"ev=diag name=rng [^\n]*\n"), timeout=TIMEOUT)
+        assert wait_state(vm, "menu")["request"] == "none"
+        drop = one(vm, "diag_drop")
+        assert (drop["name"], drop["why"]) == ("timer", "run"), drop
+        assert ran(vm) == ["rng"], vm.serial

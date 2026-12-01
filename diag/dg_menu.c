@@ -8,6 +8,7 @@
 
 static const char *const names[DG_TESTS] = {
     "mem", "sd", "video", "audio", "input", "timer", "rng", "rtc", "expander",
+    "keyboard",
 };
 
 void dg_menu_init(dg_menu_t *m)
@@ -75,6 +76,10 @@ int dg_menu_event(dg_menu_t *m, const input_event_t *ev, unsigned *item)
             select_row(m, c - '1');
             return start(m, item);
         }
+        if (c == '0') {
+            select_row(m, DG_T_KBD);
+            return start(m, item);
+        }
         if (c == 'a' || c == 'A') {
             select_row(m, DG_ITEM_ALL);
             return start(m, item);
@@ -124,7 +129,7 @@ int dg_test_find(const char *name)
 
 int dg_test_interactive(unsigned test)
 {
-    return test == DG_T_INPUT;
+    return test == DG_T_INPUT || test == DG_T_KBD;
 }
 
 int dg_is_abort(const input_event_t *ev)
@@ -190,4 +195,61 @@ const char *dg_live_why(int code)
     case DG_LIVE_IDLE:   return "idle";
     default:             return "none";
     }
+}
+
+void dg_hold_init(dg_hold_t *h)
+{
+    h->head = 0;
+    h->count = 0;
+    h->on = 0;
+}
+
+int dg_hold_set(dg_hold_t *h, int on)
+{
+    on = on != 0;
+    if (h->on == on) {
+        return -1;
+    }
+    h->on = on;
+    return 0;
+}
+
+int dg_hold_keep(dg_hold_t *h, const input_event_t *ev)
+{
+    if (h->count >= DG_HOLD_MAX) {
+        return -1;
+    }
+    h->ev[(h->head + h->count) % DG_HOLD_MAX] = *ev;
+    h->count++;
+    if (h->count == DG_HOLD_MAX) {
+        h->on = 0;
+    }
+    return 0;
+}
+
+int dg_hold_take(dg_hold_t *h, input_event_t *ev)
+{
+    if (h->on || h->count == 0) {
+        return 0;
+    }
+    *ev = h->ev[h->head];
+    h->head = (h->head + 1u) % DG_HOLD_MAX;
+    h->count--;
+    return 1;
+}
+
+int dg_hold_reads(const dg_hold_t *h)
+{
+    return h->count < DG_HOLD_MAX;
+}
+
+unsigned dg_hold_count(const dg_hold_t *h)
+{
+    return h->count;
+}
+
+void dg_hold_clear(dg_hold_t *h)
+{
+    h->head = 0;
+    h->count = 0;
 }

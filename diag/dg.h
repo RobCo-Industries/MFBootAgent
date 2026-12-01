@@ -109,6 +109,7 @@ void dg_test_timer(dg_run_t *r);
 void dg_test_rng(dg_run_t *r);
 void dg_test_rtc(dg_run_t *r);
 void dg_test_expander(dg_run_t *r);
+void dg_test_kbd(dg_run_t *r);
 
 /* For the timer test: main.c registers it as a tick callback at start. */
 void dg_timer_tick(void);

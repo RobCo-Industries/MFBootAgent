@@ -80,9 +80,10 @@ The stage reads the terminal's matrix keyboard through its TCA8418 keypad scanne
 | `MAINT.SYS` clock form | Digits, `ALT` with I, J, K and L, `RETURN`. `ESC`, `BACK` or `STOP` cancel. |
 | `MAINT.SYS` file viewer | `ALT` with I, J, K and L. `RETURN`. `ESC` or `BACK`. |
 | Stop a tool of `MAINT.SYS` | `ESC`, `BACK` or `STOP` |
-| `DIAG.SYS` menu | Digits `1` to `9`, `A`, `R`, `ALT` with I and K, `RETURN` |
-| Stop a test of `DIAG.SYS` | `ESC` or `BACK` |
+| `DIAG.SYS` menu | Digits `0` to `9`, `A`, `R`, `ALT` with I and K, `RETURN` |
+| Stop a test of `DIAG.SYS` | `ESC` or `BACK`, except in the keyboard test |
 | `DIAG.SYS` input view | Every key that sends an event shows. `ESC` twice leaves. |
+| `DIAG.SYS` keyboard test, key `0` | Every key shows on the matrix, the modifiers and `LOCK` too. `ESC` pressed twice within 1 s leaves. |
 
 `SHIFT`, `CTRL`, `ALT` and `LOCK` alone send no event, and neither does `ALT` with a key other than I, J, K or L. So they do not stop the countdown. `ESC` and `BACK` stop the countdown and do not open the maintenance screen. Press `M` for it.
 

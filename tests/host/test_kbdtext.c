@@ -55,7 +55,7 @@ static const char *const forms[ROWS] = {
     "Choose a file. ALT+I/K: move   RETURN: view   ESC: back",
     "No lines.   ESC or RETURN: close",
     "Lines 1-20 of 300.   ALT+I/K: page   ESC or RETURN: close",
-    "ALT+I/K, 1-9, A, R: select   RETURN: start   ESC: stop a test",
+    "ALT+I/K, 0-9, A, R: select   RETURN: start   ESC: stop a test",
 };
 
 TEST(result_names)

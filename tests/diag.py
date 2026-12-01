@@ -5,6 +5,7 @@ import os
 import re
 import struct
 import tempfile
+import time
 
 from harness import hosttiming
 
@@ -23,7 +24,7 @@ RTC = ["-device", "ds1338,bus=i2c-bus.1,address=0x68"]
 X0 = ["-device", "pca9554,bus=i2c-bus.1,address=0x20,id=gx0"]
 X1 = ["-device", "pca9554,bus=i2c-bus.1,address=0x21,id=gx1"]
 
-TESTS = ["mem", "sd", "video", "audio", "input", "timer", "rng", "rtc", "expander"]
+TESTS = ["mem", "sd", "video", "audio", "input", "timer", "rng", "rtc", "expander", "keyboard"]
 
 # The menu rows before any test, as `dump` shows them.
 MENU_ROWS = [
@@ -40,10 +41,10 @@ MENU_ROWS = [
     "  7  RNG       Random number generator",
     "  8  RTC       Clock chip, read only",
     "  9  EXPANDER  I/O expanders, read only",
+    "  0  KEYBOARD  Every key, one by one",
     "  A  RUN ALL   Every test without a person",
     "  R  REBOOT    Restart the board",
-    "",
-    "UP/DOWN, 1-9, A, R: select   ENTER: start   ESC: stop a test",
+    "UP/DOWN, 0-9, A, R: select   ENTER: start   ESC: stop a test",
     "Choose a test.",
     "========================================",
 ]
@@ -62,6 +63,21 @@ def elf_path(image):
     return os.path.join(base, "diag.elf")
 
 
+def slow_port(vm, seconds):
+    """Makes every later write to the maintenance port go one byte at a time, `seconds` apart."""
+    send = vm.send
+
+    def slow(text, port=0):
+        data = text.encode() if isinstance(text, str) else text
+        if port != 1:
+            return send(data, port=port)
+        for i in range(len(data)):
+            send(data[i:i + 1], port=port)
+            time.sleep(seconds)
+
+    vm.send = slow
+
+
 @contextlib.contextmanager
 def alone(image, board, sd=None, devices=(), qtest=False, gpio_high=()):
     """Boots the diagnostics image with no earlier stage: QEMU loads it in the OS slot."""
@@ -73,6 +89,9 @@ def alone(image, board, sd=None, devices=(), qtest=False, gpio_high=()):
         with boot(tramp, board, sd=sd, serial2=True, extra_args=args + list(devices),
                   elf=elf_path(image), qtest=qtest, gpio_high=gpio_high) as vm:
             vm.wait_for(READY, timeout=TIMEOUT)
+            pace = float(os.environ.get("DIAG_PORT_BYTE_MS", "0")) / 1000
+            if pace > 0:
+                slow_port(vm, pace)
             yield vm
 
 
@@ -166,7 +185,6 @@ def skip_if_timer_alone_starved(vm, m):
 
 def wait_state(vm, phase, timeout=TIMEOUT):
     """Polls `state` until the phase is `phase`."""
-    import time
     deadline = time.monotonic() + timeout
     while True:
         st = state(vm)
@@ -174,6 +192,23 @@ def wait_state(vm, phase, timeout=TIMEOUT):
             return st
         assert time.monotonic() < deadline, st
         time.sleep(0.1)
+
+
+def state_of(reply):
+    """The fields of a raw `state` reply. state() waits for pending=0, this does not."""
+    assert reply.status == "ok" and len(reply.lines) == 1, reply
+    return dict(field.split("=", 1) for field in reply.lines[0].split())
+
+
+def held(vm, lines):
+    """Sends `lines` between `hold` and `go` in one write: the menu takes them as one.
+
+    Returns the state line from inside the hold. Its `pending` counts every
+    event of `lines`, so it proves the image held them all at once.
+    """
+    replies = batch(vm, ["hold"] + list(lines) + ["state", "go"])
+    assert [r.status for r in replies] == ["ok"] * len(replies), replies
+    return state_of(replies[-2])
 
 
 def key(vm, name, value=None):
