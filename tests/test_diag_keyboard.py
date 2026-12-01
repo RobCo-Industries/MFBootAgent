@@ -54,11 +54,28 @@ def wait_keys(vm, n):
 
 def feed(vm, lines):
     replies = batch(vm, lines)
-    assert [r.status for r in replies] == ["ok"] * len(lines), (lines, replies)
+    bad = [(line, r.status) for line, r in zip(lines, replies) if r.status != "ok"]
+    assert not bad, bad
 
 
 def press(key):
     return [f"kbd {key} 1", f"kbd {key} 0"]
+
+
+# Keys per batch. The view takes one event from the 32-event queue per loop
+# and a "kbd" line the queue has no room for answers "err full" and is lost,
+# so the feed waits for the markers of a batch before the next one.
+PACE = 4
+
+
+def press_all(vm, order):
+    """Presses and releases each key of `order`, paced by the view's kbd_key markers."""
+    n = len(keys(vm))
+    for i in range(0, len(order), PACE):
+        part = order[i:i + PACE]
+        feed(vm, [line for k in part for line in press(k)])
+        n += 2 * len(part)
+        wait_keys(vm, n)
 
 
 def leave(vm):
@@ -129,8 +146,8 @@ def test_the_modifiers_show(board, diag_image):
         rows = rows_now(vm)
         assert rows[ROW_GRID + 3].startswith("R3 *SHIFT"), rows
         feed(vm, ["kbd 31 0"])
-        for key in mods[1:]:
-            feed(vm, press(key))
+        wait_keys(vm, 2)
+        press_all(vm, mods[1:])
         got = wait_keys(vm, 12)
         want = [(str(k), d) for k in mods for d in ("1", "0")]
         assert [(m["key"], m["down"]) for m in got] == want, got
@@ -188,8 +205,7 @@ def test_every_key_is_seen(board, diag_image):
     order = [k for k in layout if k != ESC] + [ESC]
     with alone(diag_image, board) as vm:
         open_view(vm)
-        for i in range(0, len(order), 8):
-            feed(vm, [line for k in order[i:i + 8] for line in press(k)])
+        press_all(vm, order)
         got = wait_keys(vm, 130)
         assert got[-1]["seen"] == "65", got[-1]
         lock = "on" if order.count(LOCK) % 2 else "off"
