@@ -194,6 +194,23 @@ def wait_state(vm, phase, timeout=TIMEOUT):
         time.sleep(0.1)
 
 
+def state_of(reply):
+    """The fields of a raw `state` reply. state() waits for pending=0, this does not."""
+    assert reply.status == "ok" and len(reply.lines) == 1, reply
+    return dict(field.split("=", 1) for field in reply.lines[0].split())
+
+
+def held(vm, lines):
+    """Sends `lines` between `hold` and `go` in one write: the menu takes them as one.
+
+    Returns the state line from inside the hold. Its `pending` counts every
+    event of `lines`, so it proves the image held them all at once.
+    """
+    replies = batch(vm, ["hold"] + list(lines) + ["state", "go"])
+    assert [r.status for r in replies] == ["ok"] * len(replies), replies
+    return state_of(replies[-2])
+
+
 def key(vm, name, value=None):
     command(vm, f"key {name}" + ("" if value is None else f" {value}"))
 
