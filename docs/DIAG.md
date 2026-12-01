@@ -12,7 +12,7 @@ Every number on this page comes from QEMU. One board has run the image once, and
 | Magic, subtype, ABI | `BOOT`, 3, 2.0 |
 | Link address | `0x00400000`, the OS slot |
 | Header name, version | `DIAG`, 0.1.0 |
-| Size | 122244 bytes. With BSS and stacks, `mem_size` is `0x3bec0`. These numbers come from one build and change with the toolchain. |
+| Size | 126288 bytes. With BSS and stacks, `mem_size` is `0x3bec0`. These numbers come from one build and change with the toolchain. |
 
 ## Starting it
 
@@ -33,11 +33,12 @@ The colour scheme comes from the boot info, else green.
 | UP, DOWN | Move the selection |
 | ENTER or SELECT | Start the selected row |
 | `1` to `9` | Start that test |
+| `0` | Start the keyboard test |
 | `A` | Run all |
 | `R` | Reboot through the watchdog |
 | ESC or BACK | Stop a test |
 
-On the matrix keyboard, UP and DOWN are `ALT` with I and K, ENTER is `RETURN`, and `ESC` and `BACK` are BACK. See [The keyboard](USER_MANUAL.md#the-keyboard). With the keyboard found, the help row reads `ALT+I/K, 1-9, A, R: select   RETURN: start   ESC: stop a test`.
+On the matrix keyboard, UP and DOWN are `ALT` with I and K, ENTER is `RETURN`, and `ESC` and `BACK` are BACK. See [The keyboard](USER_MANUAL.md#the-keyboard). With the keyboard found, the help row reads `ALT+I/K, 0-9, A, R: select   RETURN: start   ESC: stop a test`.
 
 Keys come from the serial console, the maintenance port, the matrix keyboard and the GPIO buttons. After the maintenance port, the image starts the I2C bus and the keyboard with `input_kbd_start()`, always, with no setting, and prints `keyboard`. Named keys of the keyboard repeat after 500 ms, then every 150 ms. A held character key types one character. The buttons use the pins of BOARD_SUPPORT.md in RobCo-Core: UP 5, DOWN 6, LEFT 17, RIGHT 22, SELECT 26, BACK 27, a dial on 23 and 24 with its push on 16. The GPIO backend turns itself off when every button reads pressed and both dial lines read low for its whole guard time. One dial line that reads high keeps the backend on. The agent reads the same six button pins and no dial.
 
@@ -56,6 +57,7 @@ Each row of the menu shows the last result of its test and a short detail. The d
 | `rng` | 1024 words from the hardware generator | Under 0.1 s |
 | `rtc` | Reads the DS1338 at `0x68` | Under 0.1 s |
 | `expander` | Reads the two PCA9554 at `0x20` and `0x21` | Under 0.1 s, then the live view |
+| `keyboard` | A live view of the key matrix: every key, one by one | Until the person leaves |
 
 Each row shows one of four results:
 
@@ -141,7 +143,7 @@ OK does not mean sound came out. Nobody checked the speaker. A person must liste
 
 ### input
 
-Each event shows on the screen and as an `input_event` marker, with its source, type, code and value. The source is `gpio`, `gpiox` for a port expander, `serial`, `script` or `kbd` for the matrix keyboard, and `other` for any other source. `SHIFT`, `CTRL`, `ALT` and `LOCK` of the keyboard send no event, so the view does not show them. The marker's `type` is `key`, `char`, `dial` or `switch`, and `other` for any other type. A key row names its value `press`, `release`, `repeat` or `lost`. A lost key is one whose source was lost: no person let go. A switch row shows the switch index and its position, such as `switch 0 pos 2`. A row per GPIO button shows pressed or released. The view leaves on ESC twice within 1 s, BACK held for 1.5 s, or 20 s with no event. A single BACK stays, so the BACK button can be tried. Run all skips it: `why=interactive`. "ok" means the view opened and closed. It never fails on a key that did not come: only a person knows which key they pressed, so `events` and the event rows are for that person.
+Each event shows on the screen and as an `input_event` marker, with its source, type, code and value. The source is `gpio`, `gpiox` for a port expander, `serial`, `script` or `kbd` for the matrix keyboard, and `other` for any other source. `SHIFT`, `CTRL`, `ALT` and `LOCK` of the keyboard send no event, so the view does not show them. The keyboard test shows them. The marker's `type` is `key`, `char`, `dial` or `switch`, and `other` for any other type. A key row names its value `press`, `release`, `repeat` or `lost`. A lost key is one whose source was lost: no person let go. A switch row shows the switch index and its position, such as `switch 0 pos 2`. A row per GPIO button shows pressed or released. The view leaves on ESC twice within 1 s, BACK held for 1.5 s, or 20 s with no event. A single BACK stays, so the BACK button can be tried. Run all skips it: `why=interactive`. "ok" means the view opened and closed. It never fails on a key that did not come: only a person knows which key they pressed, so `events` and the event rows are for that person.
 
 ### timer
 
@@ -171,6 +173,18 @@ A chip whose polarity reads not 0 is never attached. The test reads its input po
 
 Alone, a live view shows the input port of each chip, a row per line from `X0.0` to `X1.7`, so a person can press a sensor contact and see the bit move. Each change prints an `expander_in` marker. ESC leaves, as does one minute with no change and no key. Run all reports presence and the registers once.
 
+### keyboard
+
+The key `0` starts it. A tap of the keyboard backend, `input_kbd_set_tap()`, gets every key position going down or up before the keymap. So the modifier keys and `LOCK` show too, though they send no event.
+
+The work area shows the matrix: one row per matrix row, `R0` to `R7`, and the legend of each key from the library's table. A mark stands before each legend: `*` for a key down now, `+` for a key that went down and came up, a blank for a key not seen yet. A key is seen only after its release. A release with no press before marks nothing. Under the grid, the count line reads `Seen <n> of 65. Lock on.` or `Lock off.`, with `Stray <n>.` when a position with no key sent an event. The last line names the last key, its legend and its direction. Each key prints a `kbd_key` marker.
+
+`ESC` and `BACK` are keys under test, and both send BACK. The input view's rule would end the view when a person tries `BACK`, then `ESC`. So this view leaves on the `ESC` key itself pressed twice within 1 s, as the tap sees it. Events from another source, such as the serial console or the port, keep the input view's rule: BACK twice within 1 s, BACK held 1.5 s. 20 s with no event and no key also leaves.
+
+The view does not drive the lamp. The backend lights it from the lock, so `LOCK` toggles it. The count line shows the lock's state, and the person compares it with the lamp.
+
+The view opens with no chip too, so keys fed by `kbd` lines on the port still show. The result is then ABSENT, whatever was seen. With a chip, OK means every one of the 65 keys went down and came up and no position without a key sent anything. Any other end fails, and so does a lost chip. A person who leaves early gets FAILED with the count. Run all skips it: `why=interactive`.
+
 ## What each test checks and what it only reports
 
 A test reports OK only for what it measured. Each value a test reads is part of the verdict, reported in a marker key, or both. The values below are reported only, with the reason a wrong value cannot mean a fault the test could see.
@@ -186,6 +200,7 @@ A test reports OK only for what it measured. Each value a test reads is part of 
 | `rng` | `rng_init()`, every read, a word equal to the one before, the count of set bits | Nothing else. A constant or all-zero generator fails on repeats or bits |
 | `rtc` | I2C start, the chip, the halt or oscillator-stop flag, every time field in range, 12-hour mode decoded | `chip`, `time`: any valid time may be right |
 | `expander` | Every register read, the attach, all four registers `0xff`, every read in the live view | Input, output, polarity and configuration values: an earlier stage or the wiring may set them. All zeros: every pin an output driven low reads that way |
+| `keyboard` | The status at the end, every key seen, no stray event | `events`, `lost`, `why`: they describe the run. The lock: only a person sees the lamp |
 
 The RTC range checks live in RobCo-Core's `rtc_regs_decode()`. A month of 13, a day of 0, a day past the month's end or a reserved bit set gives `RTC_ERR_DATA`, and the test fails with `why=read`.
 
@@ -193,9 +208,9 @@ Nothing here is validated on real hardware.
 
 ## Run all
 
-Run all runs every test except `input`, then prints `diag_done` with the count of each result. ESC stops the current test with `why=abort`, and the tests after it are skipped with `why=abort` too. It takes about 10 s in QEMU with a 16 MiB card.
+Run all runs every test except `input` and `keyboard`, then prints `diag_done` with the count of each result. ESC stops the current test with `why=abort`, and the tests after it are skipped with `why=abort` too. It takes about 10 s in QEMU with a 16 MiB card.
 
-The `RUN ALL` row gives FAILED when a test failed. Else it gives SKIPPED when ESC stopped the run, ABSENT when no test gave OK, and OK otherwise. An ABSENT row among OK rows leaves the run OK: a missing device is not a fault. In QEMU with every device, run all reads OK with 7 OK, 1 ABSENT for audio and 1 SKIPPED for input.
+The `RUN ALL` row gives FAILED when a test failed. Else it gives SKIPPED when ESC stopped the run, ABSENT when no test gave OK, and OK otherwise. An ABSENT row among OK rows leaves the run OK: a missing device is not a fault. In QEMU with every device, run all reads OK with 7 OK, 1 ABSENT for audio and 2 SKIPPED for input and keyboard.
 
 ## Markers
 
@@ -221,6 +236,8 @@ The stage name is `diag`. Each line starts with `@RC stage=diag`.
 | `video_pattern` | `name width height` |
 | `input_view` | `state gpio idle_ms` |
 | `input_event` | `source type code value` |
+| `kbd_view` | `state status keys idle_ms` |
+| `kbd_key` | `key down seen`, then `spare=1` for a position with no key |
 | `expander` | `chip addr present`, then `in out pol cfg attached` or `rc` |
 | `expander_in` | `chip bits` |
 | `expander_err` | `chip`, at the first failed read of a chip in the live view. `chip at=attach rc` when the attach failed. |
@@ -236,6 +253,7 @@ The stage name is `diag`. Each line starts with `@RC stage=diag`.
 | `video` | `width height depth pitch order patterns judge=person` |
 | `audio` | `backend probe init tones notes`. No PWM found: `why=no_pwm output=none`. A PWM that fell back: `why=pwm_failed`. |
 | `input` | `events why gpio`. `why` is `back2`, `long` or `idle`. |
+| `keyboard` | `status seen of stray events lost why`. `why` is `esc2`, `back2`, `long` or `idle`. `lost` counts key events the view had no room for. |
 | `timer` | `ticks hz us ppm limit missed window_missed` |
 | `rng` | `words repeats bits` |
 | `rtc` | `addr chip halted time` |
