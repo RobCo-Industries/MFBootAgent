@@ -5,6 +5,7 @@ import os
 import re
 import struct
 import tempfile
+import time
 
 from harness import hosttiming
 
@@ -62,6 +63,21 @@ def elf_path(image):
     return os.path.join(base, "diag.elf")
 
 
+def slow_port(vm, seconds):
+    """Makes every later write to the maintenance port go one byte at a time, `seconds` apart."""
+    send = vm.send
+
+    def slow(text, port=0):
+        data = text.encode() if isinstance(text, str) else text
+        if port != 1:
+            return send(data, port=port)
+        for i in range(len(data)):
+            send(data[i:i + 1], port=port)
+            time.sleep(seconds)
+
+    vm.send = slow
+
+
 @contextlib.contextmanager
 def alone(image, board, sd=None, devices=(), qtest=False, gpio_high=()):
     """Boots the diagnostics image with no earlier stage: QEMU loads it in the OS slot."""
@@ -73,6 +89,9 @@ def alone(image, board, sd=None, devices=(), qtest=False, gpio_high=()):
         with boot(tramp, board, sd=sd, serial2=True, extra_args=args + list(devices),
                   elf=elf_path(image), qtest=qtest, gpio_high=gpio_high) as vm:
             vm.wait_for(READY, timeout=TIMEOUT)
+            pace = float(os.environ.get("DIAG_PORT_BYTE_MS", "0")) / 1000
+            if pace > 0:
+                slow_port(vm, pace)
             yield vm
 
 
@@ -166,7 +185,6 @@ def skip_if_timer_alone_starved(vm, m):
 
 def wait_state(vm, phase, timeout=TIMEOUT):
     """Polls `state` until the phase is `phase`."""
-    import time
     deadline = time.monotonic() + timeout
     while True:
         st = state(vm)
