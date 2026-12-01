@@ -174,7 +174,7 @@ TEST(verdict)
     dg_kbd_init(&k);
     CHECK_EQ(dg_kbd_judge(INPUT_KBD_ABSENT, KBD_ERR_ABSENT, &k), DG_ABSENT);
     CHECK_EQ(dg_kbd_judge(INPUT_KBD_OFF, KBD_ERR_DETACHED, &k), DG_ABSENT);
-    /* The chip answered and its setup failed: a fault, not a missing chip. */
+    /* Anything but no answer at all is a fault, not a missing chip. */
     CHECK_EQ(dg_kbd_judge(INPUT_KBD_ABSENT, KBD_ERR_BUS, &k), DG_FAIL);
     CHECK_EQ(dg_kbd_judge(INPUT_KBD_ABSENT, KBD_ERR_ID, &k), DG_FAIL);
     CHECK_EQ(dg_kbd_judge(INPUT_KBD_ABSENT, 0, &k), DG_FAIL);
@@ -198,7 +198,7 @@ TEST(verdict)
 TEST(setup_fault_text)
 {
     snprintf(buf, sizeof(buf), DG_TX_KBD_SETUP, KBD_ERR_BUS);
-    CHECK_STR(buf, "Answers, setup error -42.");
+    CHECK_STR(buf, "Setup error -42.");
     snprintf(buf, sizeof(buf), DG_TX_KBD_NOCHIP);
     CHECK_STR(buf, "No keyboard chip at 0x34.");
 }

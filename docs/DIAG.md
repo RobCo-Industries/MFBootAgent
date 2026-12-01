@@ -12,7 +12,7 @@ Every number on this page comes from QEMU. One board has run the image once, and
 | Magic, subtype, ABI | `BOOT`, 3, 2.0 |
 | Link address | `0x00400000`, the OS slot |
 | Header name, version | `DIAG`, 0.1.0 |
-| Size | 126416 bytes. With BSS and stacks, `mem_size` is `0x3bec0`. These numbers come from one build and change with the toolchain. |
+| Size | 126408 bytes. With BSS and stacks, `mem_size` is `0x3bec0`. These numbers come from one build and change with the toolchain. |
 
 ## Starting it
 
@@ -183,7 +183,7 @@ The work area shows the matrix: one row per matrix row, `R0` to `R7`, and the le
 
 The view does not drive the lamp. The backend lights it from the lock, so `LOCK` toggles it. The count line shows the lock's state, and the person compares it with the lamp.
 
-The view opens with no chip too, so keys fed by `kbd` lines on the port still show. The result is then ABSENT, whatever was seen. It is ABSENT only when nothing answered at `0x34`, the attach result `-41`, or when the start was refused. A chip that answered and failed its setup gives FAILED with `Answers, setup error <n>.`, where `<n>` is the attach result. With a chip, OK means every one of the 65 keys went down and came up and no position without a key sent anything. Any other end fails, and so does a lost chip. A person who leaves early gets FAILED with the count. Run all skips it: `why=interactive`.
+The view opens with no chip too, so keys fed by `kbd` lines on the port still show. The result is then ABSENT, whatever was seen. It is ABSENT only when nothing answered at `0x34`, the attach result `-41`, or when the start was refused. Any other failed setup, such as a bus error, gives FAILED with `Setup error <n>.`, where `<n>` is the attach result. With a chip, OK means every one of the 65 keys went down and came up and no position without a key sent anything. Any other end fails, and so does a lost chip. A person who leaves early gets FAILED with the count. Run all skips it: `why=interactive`.
 
 ## What each test checks and what it only reports
 
