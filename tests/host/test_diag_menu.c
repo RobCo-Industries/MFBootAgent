@@ -248,3 +248,118 @@ TEST(a_lost_key_moves_nothing)
     CHECK_EQ(live_key(&l, INPUT_KEY_BACK, INPUT_LOST, 200), DG_LIVE_STAY);
     CHECK_EQ(live_key(&l, INPUT_KEY_BACK, INPUT_LOST, 300), DG_LIVE_STAY);
 }
+
+static dg_hold_t h;
+
+static void hold_keep(unsigned code, int want)
+{
+    input_event_t ev = { 0 };
+
+    ev.type = INPUT_EV_KEY;
+    ev.code = (uint16_t)code;
+    CHECK_EQ(dg_hold_keep(&h, &ev), want);
+}
+
+/* The code of the next event the hold gives back, or -1 for none. */
+static int hold_take(void)
+{
+    input_event_t ev = { 0 };
+
+    if (!dg_hold_take(&h, &ev)) {
+        return -1;
+    }
+    return ev.code;
+}
+
+TEST(hold_off_passes_events)
+{
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_reads(&h), 1);
+    CHECK_EQ(hold_take(), -1);
+    hold_keep(7, 0);
+    CHECK_EQ(hold_take(), 7);
+    CHECK_EQ(hold_take(), -1);
+}
+
+TEST(hold_set_twice_fails)
+{
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 0), -1);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    CHECK_EQ(dg_hold_set(&h, 1), -1);
+    CHECK_EQ(dg_hold_set(&h, 0), 0);
+}
+
+TEST(hold_keeps_events_until_release)
+{
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    hold_keep(1, 0);
+    CHECK_EQ(hold_take(), -1);
+    hold_keep(2, 0);
+    CHECK_EQ(hold_take(), -1);
+    hold_keep(3, 0);
+    CHECK_EQ(hold_take(), -1);
+    CHECK_EQ(dg_hold_reads(&h), 1);
+    CHECK_EQ(dg_hold_count(&h), 3u);
+    CHECK_EQ(dg_hold_set(&h, 0), 0);
+    CHECK_EQ(dg_hold_reads(&h), 0);
+    CHECK_EQ(hold_take(), 1);
+    CHECK_EQ(dg_hold_reads(&h), 0);
+    CHECK_EQ(hold_take(), 2);
+    CHECK_EQ(hold_take(), 3);
+    CHECK_EQ(hold_take(), -1);
+    CHECK_EQ(dg_hold_reads(&h), 1);
+}
+
+TEST(hold_clear_forgets_events)
+{
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    hold_keep(1, 0);
+    hold_keep(2, 0);
+    hold_keep(3, 0);
+    dg_hold_clear(&h);
+    CHECK_EQ(dg_hold_count(&h), 0u);
+    CHECK_EQ(dg_hold_set(&h, 1), -1);
+    CHECK_EQ(dg_hold_set(&h, 0), 0);
+    CHECK_EQ(hold_take(), -1);
+}
+
+TEST(full_hold_ends_by_itself)
+{
+    unsigned i;
+
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    for (i = 0; i < DG_HOLD_MAX; i++) {
+        hold_keep(100 + i, 0);
+    }
+    CHECK_EQ(h.on, 0);
+    CHECK_EQ(dg_hold_set(&h, 0), -1);
+    hold_keep(999, -1);
+    CHECK_EQ(dg_hold_count(&h), DG_HOLD_MAX);
+    for (i = 0; i < DG_HOLD_MAX; i++) {
+        CHECK_EQ(hold_take(), (int)(100 + i));
+    }
+    CHECK_EQ(hold_take(), -1);
+}
+
+TEST(hold_wraps_the_ring)
+{
+    unsigned round;
+    unsigned i;
+
+    dg_hold_init(&h);
+    for (round = 0; round < 2; round++) {
+        CHECK_EQ(dg_hold_set(&h, 1), 0);
+        for (i = 0; i < 20; i++) {
+            hold_keep(round * 100 + i, 0);
+        }
+        CHECK_EQ(dg_hold_set(&h, 0), 0);
+        for (i = 0; i < 20; i++) {
+            CHECK_EQ(hold_take(), (int)(round * 100 + i));
+        }
+        CHECK_EQ(hold_take(), -1);
+    }
+}

@@ -66,6 +66,8 @@ static char status[DG_LINE_MAX];
 static int32_t req_live;
 static int32_t req_seq;
 static unsigned req_item;
+/* The port's `hold`, see dg_menu.h. */
+static dg_hold_t port_hold;
 
 /* ---- Output ---------------------------------------------------------- */
 
@@ -439,13 +441,14 @@ static int command(int argc, char *argv[], input_script_reply_t *reply, void *ct
          * input events not taken yet. The port answers from inside
          * input_poll(), before it takes the next event, so pending=0
          * means the image handled every key sent before this command.
+         * pending also counts the events a hold keeps.
          */
         k_snprintf(line, sizeof(line),
                    "phase=%s trusted=%d fb=%d sel=%u test=%s request=%s pending=%u\n",
                    phase_name(dg.phase), dg.trusted, dg.fb_ok, menu.sel + 1,
                    dg.test >= 0 ? dg_test_name((unsigned)dg.test) : "none",
                    req_live == 0 ? "none" : item_name(req_item),
-                   input_pending());
+                   input_pending() + dg_hold_count(&port_hold));
         reply->write(line);
         return 0;
     }
@@ -485,6 +488,25 @@ static int command(int argc, char *argv[], input_script_reply_t *reply, void *ct
         }
         dump_reply = reply;
         console_dump(dump_char);
+        return 0;
+    }
+    if (k_strcmp(argv[0], "hold") == 0 && argc == 1) {
+        /* The menu takes no event until `go`: it takes the lines between as one. */
+        if (dg.phase != DG_PHASE_MENU) {
+            reply->reason = "busy";
+            return -1;
+        }
+        if (dg_hold_set(&port_hold, 1) != 0) {
+            reply->reason = "held";
+            return -1;
+        }
+        return 0;
+    }
+    if (k_strcmp(argv[0], "go") == 0 && argc == 1) {
+        if (dg_hold_set(&port_hold, 0) != 0) {
+            reply->reason = "not held";
+            return -1;
+        }
         return 0;
     }
     if (k_strcmp(argv[0], "reboot") == 0 && argc == 1) {
@@ -657,6 +679,21 @@ static void entry(void)
 #endif
 }
 
+/*
+ * The next input event for the menu. While the port's hold is on, the
+ * loop still reads the queue, so the port gets read, and keeps each
+ * event. After the release the kept events come first, in order.
+ */
+static int next_event(input_event_t *ev)
+{
+    input_event_t in;
+
+    if (dg_hold_reads(&port_hold) && input_wait(&in, LOOP_MS)) {
+        (void)dg_hold_keep(&port_hold, &in);
+    }
+    return dg_hold_take(&port_hold, ev);
+}
+
 void robco_main(void)
 {
     input_event_t ev;
@@ -670,6 +707,7 @@ void robco_main(void)
     }
     k_strncpy(status, dg_line_status_idle(), sizeof(status));
     dg_menu_init(&menu);
+    dg_hold_init(&port_hold);
     uart_putc('\n');
     draw_menu(1);
     dg.phase = DG_PHASE_MENU;
@@ -677,7 +715,7 @@ void robco_main(void)
     for (;;) {
         int act = DG_ACT_NONE;
 
-        if (input_wait(&ev, LOOP_MS)) {
+        if (next_event(&ev)) {
             int port = mfb_port_req(&ev, req_live);
 
             if (port == MFB_PORT_LIVE) {
@@ -698,6 +736,7 @@ void robco_main(void)
             drop_request("run");
             run_item(item);
             input_flush();
+            dg_hold_clear(&port_hold);
         }
     }
 }
