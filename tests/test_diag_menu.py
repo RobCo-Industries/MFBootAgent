@@ -174,6 +174,19 @@ def test_port_hold_rules(board, diag_image):
         assert vm.script("go", timeout=TIMEOUT).status == "err not held"
 
 
+def test_port_reads_behind_the_replay(board, diag_image):
+    """Keys right behind `go` arrive while the kept keys replay: each acts, in order."""
+    with alone(diag_image, board) as vm:
+        kept = ["down", "down", "up", "down", "down"]
+        late = ["up", "down", "down"]
+        replies = batch(vm, ["hold"] + [f"key {k}" for k in kept] + ["go"]
+                        + [f"key {k}" for k in late])
+        assert [r.status for r in replies] == ["ok"] * len(replies), replies
+        assert state(vm)["sel"] == "5"
+        got = [int(m["index"]) for m in events(vm, "select")]
+        assert got == [2, 3, 2, 3, 4, 3, 4, 5], vm.serial
+
+
 def test_port_hold_takes_slow_lines_as_one(board, diag_image):
     """One byte every 20 ms, slower than any host: the menu still takes both lines as one."""
     with alone(diag_image, board) as vm:

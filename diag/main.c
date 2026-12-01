@@ -680,9 +680,11 @@ static void entry(void)
 }
 
 /*
- * The next input event for the menu. While the port's hold is on, the
- * loop still reads the queue, so the port gets read, and keeps each
- * event. After the release the kept events come first, in order.
+ * The next input event for the menu. Each turn reads the queue into the
+ * hold's ring while it has room, so the pollers run also during the
+ * replay after `go`, and then takes the oldest event. A new event goes
+ * behind the kept ones. The ring is full only right after a hold fills
+ * it: that turn reads nothing, and its take makes room for the next.
  */
 static int next_event(input_event_t *ev)
 {

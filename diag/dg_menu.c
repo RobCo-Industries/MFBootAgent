@@ -240,7 +240,7 @@ int dg_hold_take(dg_hold_t *h, input_event_t *ev)
 
 int dg_hold_reads(const dg_hold_t *h)
 {
-    return h->on || h->count == 0;
+    return h->count < DG_HOLD_MAX;
 }
 
 unsigned dg_hold_count(const dg_hold_t *h)

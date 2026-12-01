@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- `hold` and `go` on the maintenance port of `DIAG.SYS`. The menu takes the lines between them as one, so a QEMU test can send two lines that act together.
+- `hold` and `go` on the maintenance port of `DIAG.SYS`. The menu takes the lines between them as one, so a QEMU test can send two lines that act together. The main loop keeps reading the port and the keyboard while the kept events replay after `go`, and the events it reads then come after the kept ones.
 - A second stage built on RobCo-Core, as a sealed `BOOT` image of subtype 4 linked at `0x00200000`.
 - Entry with the trust rule. Alone, the stage cold-boots. After a first stage, the screen continues below the earlier text.
 - A self check of the image, reported and not enforced.

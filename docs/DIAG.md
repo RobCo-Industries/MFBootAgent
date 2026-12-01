@@ -275,15 +275,15 @@ The port is the mini UART: in QEMU, the second serial port. On hardware it reach
 | `diag <name>` | Starts one test. `diag all` runs all. `err busy` while a test runs, while a request waits or when the input queue is full. |
 | `dump` | The screen text |
 | `key`, `char`, `text` | The library's built-in input commands |
-| `hold` | The menu takes no input event until `go`. `err busy` while a test runs, `err held` when the hold is on. A hold ends by itself when 32 events wait. |
-| `go` | Ends the hold. The menu takes the kept events first, in order. `err not held` when no hold is on. |
+| `hold` | The menu takes no input event until `go`. `err busy` while a test runs, `err held` when the hold is on. A hold ends by itself when 32 events wait. A `hold` during the replay after `go` stops the replay: the kept events wait again, new ones go behind them, and the next `go` goes on in order. |
+| `go` | Ends the hold. The menu takes the kept events first, in order, and an event that comes during the replay after them. `err not held` when no hold is on. |
 | `reboot` | Restarts the board through the watchdog |
 
 `diag` only queues the request. The main loop runs the test, so the port keeps answering.
 
 The request goes through the input queue behind the keys the port received before it, as the agent's `maint` does. The menu takes them in the order the port got them. `diag timer` then `key select` runs the timer test. The SELECT comes during the test, and the image drops it with the other keys. `key select` then `diag timer` runs the selected row. The image drops the request with `diag_drop why=run` when that run starts, so it never runs later. A reboot, from the `R` key or the port, drops a waiting request with `diag_drop why=reboot`. One rule holds everywhere: an action taken before the request comes up drops it with a marker.
 
-The image acts on a port line when its last byte arrives, so it can act on one line before the next arrives. `hold` and `go` make the menu take the lines between them as one. A `reboot` between them acts at once. The port reaches no pin on hardware, so only a QEMU user can hold the menu.
+The image acts on a port line when its last byte arrives, so it can act on one line before the next arrives. `hold` and `go` make the menu take the lines between them as one. A `reboot` between them acts at once. The main loop reads the input queue on every turn, during a hold and during the replay after `go`, so the port and the keyboard keep being read. Every event it reads goes into the hold's ring behind the kept ones, and the menu takes one event per turn from the ring. The ring is full only on the turn a hold fills it. That turn reads nothing, and its take makes room for the next turn. The port reaches no pin on hardware, so only a QEMU user can hold the menu.
 
 The port answers between input events, so a reply can come before the image handled the keys sent ahead of it. The tests read the screen only after a `state` reply with `pending=0`.
 

@@ -303,9 +303,9 @@ TEST(hold_keeps_events_until_release)
     CHECK_EQ(dg_hold_reads(&h), 1);
     CHECK_EQ(dg_hold_count(&h), 3u);
     CHECK_EQ(dg_hold_set(&h, 0), 0);
-    CHECK_EQ(dg_hold_reads(&h), 0);
+    CHECK_EQ(dg_hold_reads(&h), 1);
     CHECK_EQ(hold_take(), 1);
-    CHECK_EQ(dg_hold_reads(&h), 0);
+    CHECK_EQ(dg_hold_reads(&h), 1);
     CHECK_EQ(hold_take(), 2);
     CHECK_EQ(hold_take(), 3);
     CHECK_EQ(hold_take(), -1);
@@ -342,6 +342,72 @@ TEST(full_hold_ends_by_itself)
     for (i = 0; i < DG_HOLD_MAX; i++) {
         CHECK_EQ(hold_take(), (int)(100 + i));
     }
+    CHECK_EQ(hold_take(), -1);
+}
+
+/* The loop reads during the replay: new events go behind the kept ones. */
+TEST(hold_reads_during_replay)
+{
+    unsigned i;
+
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    for (i = 1; i <= 5; i++) {
+        hold_keep(i, 0);
+    }
+    CHECK_EQ(dg_hold_set(&h, 0), 0);
+    CHECK_EQ(hold_take(), 1);
+    CHECK_EQ(hold_take(), 2);
+    CHECK_EQ(dg_hold_count(&h), 3u);
+    CHECK_EQ(dg_hold_reads(&h), 1);
+    hold_keep(6, 0);
+    CHECK_EQ(dg_hold_reads(&h), 1);
+    hold_keep(7, 0);
+    for (i = 3; i <= 7; i++) {
+        CHECK_EQ(hold_take(), (int)i);
+    }
+    CHECK_EQ(hold_take(), -1);
+}
+
+/* A full ring stops the reading for one turn: one take makes room. */
+TEST(full_ring_during_replay_loses_nothing)
+{
+    unsigned i;
+    unsigned next = 0;
+    unsigned want = 0;
+
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    while (dg_hold_count(&h) < DG_HOLD_MAX) {
+        hold_keep(next++, 0);
+    }
+    /* The loop's turns: read when there is room, then take one. */
+    for (i = 0; i < 3 * DG_HOLD_MAX; i++) {
+        if (dg_hold_reads(&h)) {
+            hold_keep(next++, 0);
+        }
+        CHECK_EQ(hold_take(), (int)want);
+        want++;
+        CHECK_EQ(dg_hold_reads(&h), 1);
+    }
+    CHECK_EQ(dg_hold_count(&h) + want, next);
+}
+
+/* A second hold during the replay stops it; `go` goes on in order. */
+TEST(hold_again_during_replay)
+{
+    dg_hold_init(&h);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    hold_keep(1, 0);
+    hold_keep(2, 0);
+    CHECK_EQ(dg_hold_set(&h, 0), 0);
+    CHECK_EQ(hold_take(), 1);
+    CHECK_EQ(dg_hold_set(&h, 1), 0);
+    hold_keep(3, 0);
+    CHECK_EQ(hold_take(), -1);
+    CHECK_EQ(dg_hold_set(&h, 0), 0);
+    CHECK_EQ(hold_take(), 2);
+    CHECK_EQ(hold_take(), 3);
     CHECK_EQ(hold_take(), -1);
 }
 
