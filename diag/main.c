@@ -685,13 +685,19 @@ static void entry(void)
  * replay after `go`, and then takes the oldest event. A new event goes
  * behind the kept ones. The ring is full only right after a hold fills
  * it: that turn reads nothing, and its take makes room for the next.
+ * While kept events are ready for the menu the read does not wait, so a
+ * replay takes no loop time per event.
  */
 static int next_event(input_event_t *ev)
 {
     input_event_t in;
 
-    if (dg_hold_reads(&port_hold) && input_wait(&in, LOOP_MS)) {
-        (void)dg_hold_keep(&port_hold, &in);
+    if (dg_hold_reads(&port_hold)) {
+        int ready = !port_hold.on && dg_hold_count(&port_hold) != 0;
+
+        if (ready ? input_poll(&in) : input_wait(&in, LOOP_MS)) {
+            (void)dg_hold_keep(&port_hold, &in);
+        }
     }
     return dg_hold_take(&port_hold, ev);
 }
