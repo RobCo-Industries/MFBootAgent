@@ -1,5 +1,6 @@
 /* The keyboard test's pure state: what it marks, when it leaves, its lines and its verdict. */
 
+#include <stdio.h>
 #include <string.h>
 
 #include <robco/kbd.h>
@@ -160,20 +161,33 @@ TEST(count_and_last_lines)
 TEST(verdict)
 {
     dg_kbd_init(&k);
-    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ABSENT, &k), DG_ABSENT);
-    CHECK_EQ(dg_kbd_judge(INPUT_KBD_OFF, &k), DG_ABSENT);
+    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ABSENT, KBD_ERR_ABSENT, &k), DG_ABSENT);
+    CHECK_EQ(dg_kbd_judge(INPUT_KBD_OFF, KBD_ERR_DETACHED, &k), DG_ABSENT);
+    /* The chip answered and its setup failed: a fault, not a missing chip. */
+    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ABSENT, KBD_ERR_BUS, &k), DG_FAIL);
+    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ABSENT, KBD_ERR_ID, &k), DG_FAIL);
+    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ABSENT, 0, &k), DG_FAIL);
     see_all();
     CHECK_EQ(dg_kbd_seen(&k), 65);
-    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ABSENT, &k), DG_ABSENT);
-    CHECK_EQ(dg_kbd_judge(INPUT_KBD_OFF, &k), DG_ABSENT);
-    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ACTIVE, &k), DG_OK);
-    CHECK_EQ(dg_kbd_judge(INPUT_KBD_LOST, &k), DG_FAIL);
+    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ABSENT, KBD_ERR_ABSENT, &k), DG_ABSENT);
+    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ABSENT, KBD_ERR_ID, &k), DG_FAIL);
+    CHECK_EQ(dg_kbd_judge(INPUT_KBD_OFF, KBD_ERR_DETACHED, &k), DG_ABSENT);
+    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ACTIVE, 0, &k), DG_OK);
+    CHECK_EQ(dg_kbd_judge(INPUT_KBD_LOST, 0, &k), DG_FAIL);
     press(57, 0);
-    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ACTIVE, &k), DG_FAIL);
+    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ACTIVE, 0, &k), DG_FAIL);
 
     dg_kbd_init(&k);
     see_all();
     k.st[77] = 0;
     CHECK_EQ(dg_kbd_seen(&k), 64);
-    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ACTIVE, &k), DG_FAIL);
+    CHECK_EQ(dg_kbd_judge(INPUT_KBD_ACTIVE, 0, &k), DG_FAIL);
+}
+
+TEST(setup_fault_text)
+{
+    snprintf(buf, sizeof(buf), DG_TX_KBD_SETUP, KBD_ERR_BUS);
+    CHECK_STR(buf, "Answers, setup error -42.");
+    snprintf(buf, sizeof(buf), DG_TX_KBD_NOCHIP);
+    CHECK_STR(buf, "No keyboard chip at 0x34.");
 }

@@ -88,6 +88,7 @@ void dg_test_kbd(dg_run_t *r)
     int lock = input_kbd_lock();
     int why = DG_LIVE_STAY;
     int esc2 = 0;
+    int attach;
     unsigned row;
     unsigned seen;
 
@@ -157,13 +158,16 @@ void dg_test_kbd(dg_run_t *r)
     }
     input_kbd_set_tap(NULL);
     status = input_kbd_status();
+    attach = input_kbd_attach_rc();
     seen = dg_kbd_seen(&state);
-    r->result = dg_kbd_judge(status, &state);
-    dg_keys(r, "status=%s seen=%u of=%u stray=%u events=%u lost=%u why=%s",
-            input_kbd_status_name(status), seen, dg_kbd_keys(), state.stray, state.events,
-            ring_lost, esc2 ? "esc2" : dg_live_why(why));
+    r->result = dg_kbd_judge(status, attach, &state);
+    dg_keys(r, "status=%s attach=%d seen=%u of=%u stray=%u events=%u lost=%u why=%s",
+            input_kbd_status_name(status), attach, seen, dg_kbd_keys(), state.stray,
+            state.events, ring_lost, esc2 ? "esc2" : dg_live_why(why));
     if (r->result == DG_ABSENT) {
         dg_text(r, DG_TX_KBD_NOCHIP);
+    } else if (status == INPUT_KBD_ABSENT) {
+        dg_text(r, DG_TX_KBD_SETUP, attach);
     } else if (status == INPUT_KBD_LOST) {
         dg_text(r, DG_TX_KBD_LOST, seen, dg_kbd_keys());
     } else if (state.stray != 0) {

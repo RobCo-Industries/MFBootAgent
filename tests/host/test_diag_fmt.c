@@ -598,6 +598,7 @@ static void worst_texts(void)
     T(DG_TX_KBD_SEEN, 65u, 65u);
     T(DG_TX_KBD_STRAY, 99u, 65u, 65u);
     T(DG_TX_KBD_LOST, 65u, 65u);
+    T(DG_TX_KBD_SETUP, -99);
 }
 
 TEST(every_row_fits_the_screen)

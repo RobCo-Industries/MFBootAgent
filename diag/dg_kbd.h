@@ -53,9 +53,12 @@ void dg_kbd_line_count(char *buf, size_t size, const dg_kbd_t *k, int lock);
 void dg_kbd_line_last(char *buf, size_t size, unsigned key, int down);
 
 /*
- * INPUT_KBD_ABSENT or INPUT_KBD_OFF: DG_ABSENT. INPUT_KBD_ACTIVE with
- * every key seen and no stray event: DG_OK. Else DG_FAIL.
+ * `attach` is input_kbd_attach_rc(). INPUT_KBD_ABSENT with KBD_ERR_ABSENT,
+ * where nothing answered, or INPUT_KBD_OFF: DG_ABSENT. INPUT_KBD_ABSENT
+ * with any other attach result is a chip that answered and failed its
+ * setup: DG_FAIL. INPUT_KBD_ACTIVE with every key seen and no stray event:
+ * DG_OK. Else DG_FAIL.
  */
-int dg_kbd_judge(int status, const dg_kbd_t *k);
+int dg_kbd_judge(int status, int attach, const dg_kbd_t *k);
 
 #endif

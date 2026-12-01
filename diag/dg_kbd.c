@@ -136,9 +136,9 @@ void dg_kbd_line_last(char *buf, size_t size, unsigned key, int down)
                down ? "down" : "up");
 }
 
-int dg_kbd_judge(int status, const dg_kbd_t *k)
+int dg_kbd_judge(int status, int attach, const dg_kbd_t *k)
 {
-    if (status == INPUT_KBD_ABSENT || status == INPUT_KBD_OFF) {
+    if ((status == INPUT_KBD_ABSENT && attach == KBD_ERR_ABSENT) || status == INPUT_KBD_OFF) {
         return DG_ABSENT;
     }
     if (status == INPUT_KBD_ACTIVE && dg_kbd_seen(k) == dg_kbd_keys() && k->stray == 0) {

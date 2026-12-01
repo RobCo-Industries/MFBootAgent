@@ -12,7 +12,7 @@ Every number on this page comes from QEMU. One board has run the image once, and
 | Magic, subtype, ABI | `BOOT`, 3, 2.0 |
 | Link address | `0x00400000`, the OS slot |
 | Header name, version | `DIAG`, 0.1.0 |
-| Size | 126288 bytes. With BSS and stacks, `mem_size` is `0x3bec0`. These numbers come from one build and change with the toolchain. |
+| Size | 126384 bytes. With BSS and stacks, `mem_size` is `0x3bec0`. These numbers come from one build and change with the toolchain. |
 
 ## Starting it
 
@@ -183,7 +183,7 @@ The work area shows the matrix: one row per matrix row, `R0` to `R7`, and the le
 
 The view does not drive the lamp. The backend lights it from the lock, so `LOCK` toggles it. The count line shows the lock's state, and the person compares it with the lamp.
 
-The view opens with no chip too, so keys fed by `kbd` lines on the port still show. The result is then ABSENT, whatever was seen. With a chip, OK means every one of the 65 keys went down and came up and no position without a key sent anything. Any other end fails, and so does a lost chip. A person who leaves early gets FAILED with the count. Run all skips it: `why=interactive`.
+The view opens with no chip too, so keys fed by `kbd` lines on the port still show. The result is then ABSENT, whatever was seen. It is ABSENT only when nothing answered at `0x34`, the attach result `-41`, or when the start was refused. A chip that answered and failed its setup gives FAILED with `Answers, setup error <n>.`, where `<n>` is the attach result. With a chip, OK means every one of the 65 keys went down and came up and no position without a key sent anything. Any other end fails, and so does a lost chip. A person who leaves early gets FAILED with the count. Run all skips it: `why=interactive`.
 
 ## What each test checks and what it only reports
 
@@ -200,7 +200,7 @@ A test reports OK only for what it measured. Each value a test reads is part of 
 | `rng` | `rng_init()`, every read, a word equal to the one before, the count of set bits | Nothing else. A constant or all-zero generator fails on repeats or bits |
 | `rtc` | I2C start, the chip, the halt or oscillator-stop flag, every time field in range, 12-hour mode decoded | `chip`, `time`: any valid time may be right |
 | `expander` | Every register read, the attach, all four registers `0xff`, every read in the live view | Input, output, polarity and configuration values: an earlier stage or the wiring may set them. All zeros: every pin an output driven low reads that way |
-| `keyboard` | The status at the end, every key seen, no stray event | `events`, `lost`, `why`: they describe the run. The lock: only a person sees the lamp |
+| `keyboard` | The status at the end and the attach result, every key seen, no stray event | `events`, `lost`, `why`: they describe the run. The lock: only a person sees the lamp |
 
 The RTC range checks live in RobCo-Core's `rtc_regs_decode()`. A month of 13, a day of 0, a day past the month's end or a reserved bit set gives `RTC_ERR_DATA`, and the test fails with `why=read`.
 
@@ -253,7 +253,7 @@ The stage name is `diag`. Each line starts with `@RC stage=diag`.
 | `video` | `width height depth pitch order patterns judge=person` |
 | `audio` | `backend probe init tones notes`. No PWM found: `why=no_pwm output=none`. A PWM that fell back: `why=pwm_failed`. |
 | `input` | `events why gpio`. `why` is `back2`, `long` or `idle`. |
-| `keyboard` | `status seen of stray events lost why`. `why` is `esc2`, `back2`, `long` or `idle`. `lost` counts key events the view had no room for. |
+| `keyboard` | `status attach seen of stray events lost why`. `attach` is the last attach result, `-41` when nothing answered. `why` is `esc2`, `back2`, `long` or `idle`. `lost` counts key events the view had no room for. |
 | `timer` | `ticks hz us ppm limit missed window_missed` |
 | `rng` | `words repeats bits` |
 | `rtc` | `addr chip halted time` |

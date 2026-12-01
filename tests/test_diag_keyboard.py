@@ -88,8 +88,8 @@ def test_zero_starts_the_keyboard_test(board, diag_image):
         assert rows[13] == "> 0  KEYBOARD  Every key, one by one", rows
         assert rows[ROW_HEAD].startswith("Keyboard: absent."), rows
         m = leave(vm)
-        assert (m["result"], m["status"], m["seen"], m["of"], m["stray"], m["why"]) == \
-            ("absent", "absent", "0", "65", "0", "back2"), m
+        assert (m["result"], m["status"], m["attach"], m["seen"], m["of"], m["stray"],
+                m["why"]) == ("absent", "absent", "-41", "0", "65", "0", "back2"), m
         rows = rows_now(vm)
         assert rows[17].startswith("KEYBOARD: ABSENT. No keyboard chip at 0x34."), rows
 
