@@ -12,7 +12,7 @@ Every number on this page comes from QEMU. One board has run the image once, and
 | Magic, subtype, ABI | `BOOT`, 3, 2.0 |
 | Link address | `0x00400000`, the OS slot |
 | Header name, version | `DIAG`, 0.1.0 |
-| Size | 127200 bytes. With BSS and stacks, `mem_size` is `0x3bec0`. These numbers come from one build and change with the toolchain. |
+| Size | 127264 bytes. With BSS and stacks, `mem_size` is `0x3bec0`. These numbers come from one build and change with the toolchain. |
 
 ## Starting it
 

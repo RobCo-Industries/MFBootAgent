@@ -13,7 +13,7 @@ Every number on this page comes from QEMU. One board has run the image once, wit
 | Link address | `0x00400000`, the OS slot |
 | Header name, version | `MAINT`, 0.1.0 |
 | Stage id, marker name | 4, `maint` |
-| Size | 110560 bytes from one build. It changes with the toolchain. |
+| Size | 110640 bytes from one build. It changes with the toolchain. |
 
 ## Who may use it
 
@@ -326,7 +326,7 @@ The port is the mini UART: in QEMU, the second serial port. On hardware it reach
 | `key`, `char`, `text` | The library's built-in input commands |
 | `reboot` | Restarts the board through the watchdog |
 | `hold` | The menu takes no input event until `go`. `err busy` while a tool runs, `err held` when the hold is on. A hold ends by itself when 32 events wait. |
-| `go` | Ends the hold. The menu takes the kept events first, in order. `err not held` when no hold is on. |
+| `go` | Ends the hold. The menu takes the kept events first, in order, within 50 ms. `err not held` when no hold is on. |
 
 The image acts on a port line when its last byte arrives. `hold` and `go` make the menu take the lines between them as one. Every reader of the image takes its events through the hold's ring, so a key kept behind a `tool` request reaches that tool. `key select` then `tool <name>` runs the selected row and drops the request with `tool_drop why=run`. A reboot drops a waiting request with `tool_drop why=reboot`. The port reaches no pin on hardware.
 

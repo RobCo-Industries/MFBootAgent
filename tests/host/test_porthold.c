@@ -27,11 +27,26 @@ int input_poll(input_event_t *ev)
     return fifo_pop(ev);
 }
 
+/*
+ * Fake time: a wait with no event takes its whole timeout. When go_hold
+ * is set, the port's `go` turns that hold off at go_at, inside a wait.
+ */
+static uint32_t now_ms;
+static mfb_hold_t *go_hold;
+static uint32_t go_at;
+
 int input_wait(input_event_t *ev, uint32_t timeout_ms)
 {
-    (void)timeout_ms;
     waits++;
-    return fifo_pop(ev);
+    if (fifo_pop(ev)) {
+        return 1;
+    }
+    if (go_hold && go_at <= now_ms + timeout_ms) {
+        (void)mfb_hold_set(go_hold, 0);
+        go_hold = 0;
+    }
+    now_ms += timeout_ms;
+    return 0;
 }
 
 #include "holdread.c"
@@ -395,4 +410,33 @@ TEST(next_ends_a_full_hold)
     }
     CHECK_EQ(next(0), -1);
     CHECK_EQ(mfb_hold_set(&h, 0), -1);
+}
+
+TEST(next_replays_at_once_when_go_arrives_inside_a_wait)
+{
+    fifo_reset();
+    mfb_hold_init(&h);
+    CHECK_EQ(mfb_hold_set(&h, 1), 0);
+    fifo_push(1);
+    fifo_push(2);
+    CHECK_EQ(next(1000), -1);
+    CHECK_EQ(next(1000), -1);
+    now_ms = 0;
+    go_hold = &h;
+    go_at = 10;
+    CHECK_EQ(next(1000), 1);
+    CHECK(now_ms <= 50u);
+    CHECK_EQ(next(1000), 2);
+    CHECK(now_ms <= 50u);
+    go_hold = 0;
+}
+
+TEST(next_without_a_hold_waits_the_whole_time)
+{
+    fifo_reset();
+    mfb_hold_init(&h);
+    now_ms = 0;
+    CHECK_EQ(next(1000), -1);
+    CHECK_EQ(now_ms, 1000u);
+    CHECK_EQ(waits, 1u);
 }

@@ -50,6 +50,8 @@ int mfb_hold_command(mfb_hold_t *h, int argc, char *argv[], int menu,
  * the input queue into the ring while it has room, then takes the oldest
  * for the caller. The read waits up to ms. It does not wait when ms is 0
  * or when kept events are ready, so a replay takes no wait per event.
+ * During a hold it waits in steps of 50 ms, so a `go` inside the wait
+ * starts the replay within 50 ms. The whole wait stays at most ms.
  * Returns 1 with the event, or 0.
  */
 int mfb_hold_next(mfb_hold_t *h, input_event_t *ev, uint32_t ms);
