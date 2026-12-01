@@ -13,7 +13,7 @@ Every number on this page comes from QEMU. One board has run the image once, wit
 | Link address | `0x00400000`, the OS slot |
 | Header name, version | `MAINT`, 0.1.0 |
 | Stage id, marker name | 4, `maint` |
-| Size | 109760 bytes from one build. It changes with the toolchain. |
+| Size | 110560 bytes from one build. It changes with the toolchain. |
 
 ## Who may use it
 
@@ -320,11 +320,15 @@ The port is the mini UART: in QEMU, the second serial port. On hardware it reach
 
 | Command | Effect |
 |---|---|
-| `state` | One line: `phase trusted fb sel tool request card restore_users pending` |
+| `state` | One line: `phase trusted fb sel tool request card restore_users pending`. `pending` counts the input events not taken yet, the events a hold keeps too. |
 | `tool <name>` | Starts one tool, through the input queue behind the keys sent before it. `err busy` while a tool runs or a request waits. |
 | `dump` | The screen text |
 | `key`, `char`, `text` | The library's built-in input commands |
 | `reboot` | Restarts the board through the watchdog |
+| `hold` | The menu takes no input event until `go`. `err busy` while a tool runs, `err held` when the hold is on. A hold ends by itself when 32 events wait. |
+| `go` | Ends the hold. The menu takes the kept events first, in order. `err not held` when no hold is on. |
+
+The image acts on a port line when its last byte arrives. `hold` and `go` make the menu take the lines between them as one. Every reader of the image takes its events through the hold's ring, so a key kept behind a `tool` request reaches that tool. `key select` then `tool <name>` runs the selected row and drops the request with `tool_drop why=run`. A reboot drops a waiting request with `tool_drop why=reboot`. The port reaches no pin on hardware.
 
 The test build, `build/mainttest/maint.img`, adds `wprobe`. The next read-only tool sends one write through the guard and reports its result as `probe_rc`. The guard counts and refuses it, so that tool fails with `writes=1`. It is not shipped, and a test checks that the shipped image answers `wprobe` with `err unknown command` and prints no `write_hook`.
 
@@ -336,6 +340,7 @@ The test build, `build/mainttest/maint.img`, adds `wprobe`. The next read-only t
 - `dg_sd_image_keys()`, `dg_sd_bad_keys()`, `dg_sd_path()` and `dg_sd_row()` in `diag/dg_sd.c`: the image marker keys and screen row of both images.
 - `src/portreq.c`: the port request rule.
 - `src/startkeys.c`: the start key rule of the agent's start screen, for the image's menu.
+- `src/porthold.c` and `src/holdread.c`: the port's hold, shared with the agent too.
 
 The screen rows, the screen set-up, the input set-up and the port commands are copied from `diag/main.c`. Sharing them would mean reshaping `DIAG.SYS`'s state.
 
