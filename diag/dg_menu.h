@@ -96,34 +96,4 @@ int dg_live_poll(const dg_live_t *l, uint32_t now_ms);
 /* "back2", "long" or "idle" for a DG_LIVE_* exit, "none" otherwise. */
 const char *dg_live_why(int code);
 
-/*
- * The port's hold. The main loop puts every event it reads in this ring
- * and the menu takes them from it, oldest first. While the hold is on,
- * the menu takes none. A hold that keeps DG_HOLD_MAX events ends by
- * itself. After the release the loop goes on reading behind the kept
- * events, so the pollers run during the replay and the order holds.
- * A full ring skips the read for one turn: the take makes room.
- */
-#define DG_HOLD_MAX INPUT_QUEUE_LEN
-
-typedef struct {
-    input_event_t ev[DG_HOLD_MAX];
-    unsigned head;      /* index of the oldest kept event */
-    unsigned count;     /* kept events */
-    int on;
-} dg_hold_t;
-
-void dg_hold_init(dg_hold_t *h);
-/* Turns the hold on or off. Returns 0, or -1 when it is already so. */
-int dg_hold_set(dg_hold_t *h, int on);
-/* Keeps a copy behind the others. Returns 0, or -1 when DG_HOLD_MAX are kept. */
-int dg_hold_keep(dg_hold_t *h, const input_event_t *ev);
-/* With the hold off, the oldest kept event into *ev. Returns 1, or 0. */
-int dg_hold_take(dg_hold_t *h, input_event_t *ev);
-/* 1 when the ring has room, so the main loop reads the input queue. */
-int dg_hold_reads(const dg_hold_t *h);
-unsigned dg_hold_count(const dg_hold_t *h);
-/* Forgets the kept events, as input_flush() does for the queue. The hold stays as it is. */
-void dg_hold_clear(dg_hold_t *h);
-
 #endif

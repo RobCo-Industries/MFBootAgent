@@ -42,6 +42,7 @@ PURE_SRCS  := \
               src/maintscr.c \
               src/menu.c \
               src/menulines.c \
+              src/porthold.c \
               src/portreq.c \
               src/startkeys.c \
 
@@ -114,6 +115,8 @@ ifneq ($(MAKECMDGOALS),print-core-commit)
 .DEFAULT_GOAL := all
 include $(ROBCO_CORE)/mk/robco.mk
 include $(ROBCO_CORE)/mk/host.mk
+# test_porthold.c builds the reader of src/holdread.c in with #include, over a fake queue.
+$(HOST_BUILD)/test_porthold: src/holdread.c
 
 # Target tests boot the images built here; keep top-level targets serial.
 .NOTPARALLEL:

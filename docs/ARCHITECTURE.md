@@ -16,6 +16,8 @@ Pure files have no hardware access. The host tests link them, with RobCo-Core's 
 | `src/boot.c` | Yes | Error names, reasons and lines, the header check up to the subtype, the boot info fields this stage writes, the `boot_flags` bit 1 rule |
 | `src/keymap.c` | Yes | Input events to menu keys: which keys repeat, which characters count |
 | `src/kbdtext.c` | Yes | The result word of the `keyboard` marker and the keyboard form of a hint row. `MAINT.SYS` and `DIAG.SYS` build it too. |
+| `src/porthold.c` | Yes | The port's hold ring and its `hold` and `go` commands. The agent, `MAINT.SYS` and `DIAG.SYS` build it. |
+| `src/holdread.c` | No | The reader that fills the hold's ring from the input queue |
 | `src/maintscr.c` | Yes | The maintenance screen's action list and every line of its pages and verify table |
 | `src/robco_config.h` | | Image header: stage name `bootagent`, subtype 4, ABI 2, name `MFBOOT`, slot end |
 | `boot/BOOT.CFG` | | The default `BOOT.CFG` for a card |
@@ -43,7 +45,7 @@ The image is 96132 bytes. With BSS and stacks it takes 157472 bytes (`mem_size` 
 
 ## The diagnostics image
 
-`diag/` builds `DIAG.SYS` with its own `Makefile` and `robco_config.h`. The pure files hold the decisions and have host tests: `dg_mem.c` the RAM ranges and patterns, `dg_sd.c` the read plan, the file rule and the write guard, `dg_menu.c` the menu and the live view exit rule, `dg_fmt.c` the lines, markers, verdicts, the run-all result and the expander attach rule. `main.c` holds the entry, the screen, the menu loop and the port. Each `t_*.c` file is a thin layer over the drivers for one or more tests. [DIAG.md](DIAG.md) describes the image.
+`diag/` builds `DIAG.SYS` with its own `Makefile` and `robco_config.h`. The pure files hold the decisions and have host tests: `dg_mem.c` the RAM ranges and patterns, `dg_sd.c` the read plan, the file rule and the write guard, `dg_menu.c` the menu and the live view exit rule, `dg_fmt.c` the lines, markers, verdicts, the run-all result and the expander attach rule. `main.c` holds the entry, the screen, the menu loop and the port. Each `t_*.c` file is a thin layer over the drivers for one or more tests. It compiles `src/portreq.c`, `src/porthold.c` and `src/holdread.c`. [DIAG.md](DIAG.md) describes the image.
 
 ## The maintenance image
 
