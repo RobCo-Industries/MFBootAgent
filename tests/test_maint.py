@@ -416,7 +416,7 @@ def verify_files(test_os):
         UOS: good,
         MAINT: flip(test_os["maint"]),
         "/ROBCO/AGENT.SYS": patched(good, OFF_SUBTYPE, "<I", 4),
-        "/ROBCO/OLDABI.SYS": patched(good, OFF_ABI, "<I", 3 << 16),
+        "/ROBCO/OLDABI.SYS": patched(good, OFF_ABI, "<I", 2 << 16),
     }
 
 

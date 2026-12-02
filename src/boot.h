@@ -13,7 +13,7 @@
 /* The OS slot, from MEMORY_MAP.md: 0x00400000 to 0x00FFFFFF. */
 #define MFB_OS_SLOT_BASE    0x00400000u
 #define MFB_OS_SLOT_SIZE    0x00C00000u
-#define MFB_OS_ABI          2u
+#define MFB_OS_ABI          1u
 
 /*
  * Error codes: the rimg_err_t values of the loader, with the same

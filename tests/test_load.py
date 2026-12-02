@@ -22,13 +22,14 @@ ERROR_LINE = {
     "size": "ERROR E05 SIZE: UOS: size does not match the file",
     "bounds": "ERROR E06 BOUNDS: UOS: image does not fit the OS slot",
     "abi": "ERROR E07 ABI: UOS: wrong ABI version",
+    "abi2": "ERROR E07 ABI: UOS: wrong ABI version",
     "crc": "ERROR E08 CRC: UOS: image CRC does not match",
     "agent": "ERROR E06 BOUNDS: UOS: not an operating image",
     "agent_crc": "ERROR E06 BOUNDS: UOS: not an operating image",
     "agent_abi": "ERROR E06 BOUNDS: UOS: not an operating image",
     "subtype1": "ERROR E06 BOUNDS: UOS: not an operating image",
 }
-CODE = {"agent": "bounds", "agent_crc": "bounds", "agent_abi": "bounds", "subtype1": "bounds"}
+CODE = {"abi2": "abi", "agent": "bounds", "agent_crc": "bounds", "agent_abi": "bounds", "subtype1": "bounds"}
 
 
 def bad_image(good, case):
@@ -44,6 +45,9 @@ def bad_image(good, case):
         return patched(good, OFF_LOAD_ADDR, "<I", 0x00410000)
     if case == "abi":
         return patched(good, OFF_ABI, "<I", 3 << 16)
+    if case == "abi2":
+        # Major 2, the major of an image built on an earlier library.
+        return patched(good, OFF_ABI, "<I", 2 << 16)
     if case == "agent":
         # A sealed boot agent image: MFBootAgent never loads another boot agent.
         return patched(good, OFF_SUBTYPE, "<I", 4)

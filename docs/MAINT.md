@@ -9,7 +9,7 @@ Every number on this page comes from QEMU. One board has run the image once, wit
 | Field | Value |
 |---|---|
 | File on the card | `/ROBCO/MAINT.SYS`, built as `build/maint.sys` |
-| Magic, subtype, ABI | `BOOT`, 2, 2.0 |
+| Magic, subtype, ABI | `BOOT`, 2, 1.0 |
 | Link address | `0x00400000`, the OS slot |
 | Header name, version | `MAINT`, 0.1.0 |
 | Stage id, marker name | 4, `maint` |

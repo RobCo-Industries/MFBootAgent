@@ -17,7 +17,7 @@
 
 #define ROBCO_IMG_MAGIC         RIMG_MAGIC_BOOT
 #define ROBCO_IMG_SUBTYPE       RIMG_BOOT_MAINT
-#define ROBCO_IMG_ABI_VERSION   (2 << 16)
+#define ROBCO_IMG_ABI_VERSION   (1 << 16)
 #define ROBCO_IMG_VERSION       ((MT_VERSION_MAJOR << 16) | (MT_VERSION_MINOR << 8) | \
                                  MT_VERSION_PATCH)
 #define ROBCO_IMG_NAME          "MAINT"
