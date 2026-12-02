@@ -145,6 +145,10 @@ TEST(header_check_then_bounds_and_abi)
     h = good_head(RIMG_BOOT_UOS);
     h->abi_version = 3u << 16;
     CHECK_EQ(mfb_check_os_header(head, sizeof(head), FILE_SIZE), RIMG_E_ABI);
+    /* Major 2, the major of an image built on an earlier library. */
+    h = good_head(RIMG_BOOT_UOS);
+    h->abi_version = 2u << 16;
+    CHECK_EQ(mfb_check_os_header(head, sizeof(head), FILE_SIZE), RIMG_E_ABI);
     /* A short read is left to the loader. */
     CHECK_EQ(mfb_check_os_header(head, RIMG_META_OFFSET - 1, FILE_SIZE), RIMG_OK);
 }

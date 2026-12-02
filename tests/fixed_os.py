@@ -28,12 +28,12 @@ WORDS = [
 NAME = "fixedos"
 LOAD_ADDR = 0x00400000  # OS slot base
 SUBTYPE = 0             # RIMG_BOOT_UOS
-ABI_VERSION = 2 << 16   # BOOT ABI major 2
+ABI_VERSION = 1 << 16   # BOOT ABI major 1
 
 # Pinned: a change in WORDS, in the fields above or in rimg.py shows here.
 SIZE = 108
-CRC = 0x88BEC7A4
-SHA256 = "c82c02207f56bd3f71631ae186cf0fbf5fa97b8a477575e3738b67ade9946791"
+CRC = 0xB0854CD7
+SHA256 = "eaae54be1c33838c95c506f9166ac1b5e75fbb77a06fc584e46f14427fb06b2a"
 
 
 def build():

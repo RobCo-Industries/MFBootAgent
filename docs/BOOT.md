@@ -1,6 +1,6 @@
 # Boot flow
 
-MFBootAgent implements the second stage of [BOOT_PROTOCOL.md](https://github.com/RobCo-Industries/RobCo-Core/blob/c8d94a0b741da5a255dc29e1b43638a27594ad5e/docs/spec/BOOT_PROTOCOL.md) in RobCo-Core. That document is the contract. This page says what this stage does and which choices it made where the contract is open.
+MFBootAgent implements the second stage of [BOOT_PROTOCOL.md](https://github.com/RobCo-Industries/RobCo-Core/blob/5ea38909131b610b24413ec8c858d4dfedf11c05/docs/spec/BOOT_PROTOCOL.md) in RobCo-Core. That document is the contract. This page says what this stage does and which choices it made where the contract is open.
 
 Every marker line has the form `@RC stage=bootagent ev=<event> ...` on the PL011.
 
@@ -126,7 +126,7 @@ Before step 1 the stage mounts the volume afresh, as in [Card changes](#card-cha
    | 3 | `file_size` matches the FAT size | `size` |
    | 4 | Subtype 0 UOS, 2 maintenance or 3 diagnostics | `bounds`, "not an operating image" |
    | 4 | `load_addr` and `mem_size` inside the OS slot | `bounds` |
-   | 5 | ABI major 2 | `abi` |
+   | 5 | ABI major 1 | `abi` |
 
    `loader_load()` has no hook between its header steps, so the stage reads the header itself before it calls the loader. An image with a wrong subtype fails with `bounds` even when its ABI or CRC is also wrong.
 2. `loader_load()` reads the file into the OS slot, `0x00400000` to `0x00FFFFFF`, 12 MiB. It runs the header steps again, then step 6, the CRC (`crc`).
@@ -196,7 +196,7 @@ In the order they print.
 
 ## Error codes
 
-The codes are the loader's, from [IMAGE_FORMAT.md](https://github.com/RobCo-Industries/RobCo-Core/blob/c8d94a0b741da5a255dc29e1b43638a27594ad5e/docs/spec/IMAGE_FORMAT.md). The screen line is `ERROR E<code> <NAME>: <entry>: <reason>`.
+The codes are the loader's, from [IMAGE_FORMAT.md](https://github.com/RobCo-Industries/RobCo-Core/blob/5ea38909131b610b24413ec8c858d4dfedf11c05/docs/spec/IMAGE_FORMAT.md). The screen line is `ERROR E<code> <NAME>: <entry>: <reason>`.
 
 | Code | `code=` | Reason on screen |
 |---|---|---|

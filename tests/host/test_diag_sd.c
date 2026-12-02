@@ -203,7 +203,7 @@ static rimg_header_t *good_head(void)
     h->load_addr = 0x00400000u;
     h->file_size = 0x1000u;
     h->mem_size = 0x1000u;
-    h->abi_version = 2u << 16;
+    h->abi_version = 1u << 16;
     h->subtype = RIMG_BOOT_UOS;
     return h;
 }
