@@ -1,6 +1,6 @@
 # Boot flow
 
-MFBootAgent implements the second stage of [BOOT_PROTOCOL.md](https://github.com/RobCo-Industries/RobCo-Core/blob/5ea38909131b610b24413ec8c858d4dfedf11c05/docs/spec/BOOT_PROTOCOL.md) in RobCo-Core. That document is the contract. This page says what this stage does and which choices it made where the contract is open.
+MFBootAgent implements the second stage of [BOOT_PROTOCOL.md](https://github.com/RobCo-Industries/RobCo-Core/blob/99a7d1a3ef36a093913a5264943304c6026e15fa/docs/spec/BOOT_PROTOCOL.md) in RobCo-Core. That document is the contract. This page says what this stage does and which choices it made where the contract is open.
 
 Every marker line has the form `@RC stage=bootagent ev=<event> ...` on the PL011.
 
@@ -196,7 +196,7 @@ In the order they print.
 
 ## Error codes
 
-The codes are the loader's, from [IMAGE_FORMAT.md](https://github.com/RobCo-Industries/RobCo-Core/blob/5ea38909131b610b24413ec8c858d4dfedf11c05/docs/spec/IMAGE_FORMAT.md). The screen line is `ERROR E<code> <NAME>: <entry>: <reason>`.
+The codes are the loader's, from [IMAGE_FORMAT.md](https://github.com/RobCo-Industries/RobCo-Core/blob/99a7d1a3ef36a093913a5264943304c6026e15fa/docs/spec/IMAGE_FORMAT.md). The screen line is `ERROR E<code> <NAME>: <entry>: <reason>`.
 
 | Code | `code=` | Reason on screen |
 |---|---|---|
