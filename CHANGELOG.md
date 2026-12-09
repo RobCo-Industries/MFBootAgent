@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-09
+
 ### Added
 
 - `hold` and `go` on the maintenance port of `MAINT.SYS`. Every reader of the image takes its events through the hold, so a key kept behind a `tool` request reaches that tool. `tool_drop` now has tests.
